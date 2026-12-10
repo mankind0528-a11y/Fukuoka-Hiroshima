@@ -570,7 +570,7 @@
       </div>
       <div>
         <label class="block text-[11px] font-semibold text-stone-500 mb-1">行程筆記</label>
-        <textarea id="act-note" rows="2" placeholder="必吃美食、預約代號或備註..." class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none"></textarea>
+        <textarea id="act-note" rows="4" placeholder="必吃美食、預約代號或備註..." class="w-full text-xs leading-relaxed bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none"></textarea>
       </div>
       <div>
         <label class="block text-[11px] font-semibold text-stone-500 mb-1">前往下一站車程時間 (選填)</label>
@@ -1534,6 +1534,17 @@
         }
       };
 
+      // 自動依筆記內容調整多行輸入框高度，確保所有文字與換行都能一次完整顯示
+      function autoResizeTextarea(el) {
+        if (!el) return;
+        el.style.height = 'auto';
+        el.style.height = Math.max(36, el.scrollHeight) + 'px';
+      }
+
+      function autoResizeAllNotes() {
+        document.querySelectorAll('.act-note-input').forEach(autoResizeTextarea);
+      }
+
       function renderTimeline() {
         const day = state.days[state.activeDay] || state.days[0];
         if (!day) return;
@@ -1617,18 +1628,21 @@
               </div>
 
               <div class="pt-1">
-                <input type="text" data-note-id="${escapeHtml(item.id)}" value="${escapeHtml(item.note || '')}"
+                <textarea rows="1" data-note-id="${escapeHtml(item.id)}"
                   placeholder="📝 點擊新增此行程筆記或備註..."
-                  class="act-note-input w-full text-xs bg-stone-50 border border-stone-200/80 rounded-xl px-3 py-2 text-stone-600 placeholder-stone-400 focus:outline-none focus:border-stone-400" />
+                  class="act-note-input w-full text-xs leading-relaxed bg-stone-50 border border-stone-200/80 rounded-xl px-3 py-2 text-stone-600 placeholder-stone-400 focus:outline-none focus:border-stone-400 resize-none overflow-hidden whitespace-pre-wrap break-words">${escapeHtml(item.note || '')}</textarea>
               </div>
             </div>
             ${connectorHtml}
           `;
         }).join('');
 
-        // 同步繪製今日行程地圖與路徑
+        // 撐開所有筆記區塊並同步繪製今日行程地圖與路徑
+        autoResizeAllNotes();
+        requestAnimationFrame(autoResizeAllNotes);
         RouteMap.render(day);
       }
+
       function switchTab(tabName) {
         document.querySelectorAll('.tab-section').forEach(sec => {
           sec.classList.toggle('hidden', sec.id !== 'tab-' + tabName);
@@ -1641,6 +1655,7 @@
           btn.classList.toggle('font-medium', !active);
         });
         if (tabName === 'itinerary') {
+          autoResizeAllNotes();
           RouteMap.invalidate();
         }
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1990,11 +2005,11 @@
             gmapsBtn.href = RouteMap.buildDayGoogleMapsUrl(day.items || [], selectedRouteMode);
           }
         });
-
-        // 行程即時筆記輸入（自動存檔並同步）
+        // 行程即時筆記輸入（自動撐高、存檔並同步）
         timelineEl.addEventListener('input', (e) => {
           const input = e.target.closest('.act-note-input');
           if (!input) return;
+          autoResizeTextarea(input);
           const id = input.getAttribute('data-note-id');
           const day = state.days[state.activeDay];
           if (!day) return;
@@ -2255,6 +2270,7 @@
       function boot() {
         renderAll();
         bindEvents();
+        window.addEventListener('resize', autoResizeAllNotes);
         CloudSync.init();
       }
 
