@@ -10,6 +10,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Leaflet 地圖套件（免 API Key 即可顯示互動站點與路徑） -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     :root {
       --theme-primary: #3b6978;
@@ -77,6 +80,30 @@
       to { opacity: 1; transform: translateY(0); }
     }
     .animate-fade-in { animation: fadeIn 0.22s ease-out; }
+
+    /* 隔離地圖圖層層級，避免蓋過底部導覽列與彈出視窗 */
+    .map-container-isolated {
+      position: relative;
+      z-index: 1;
+      isolation: isolate;
+    }
+
+    /* 自訂編號站點標記 */
+    .route-pin-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      background-color: var(--theme-primary);
+      color: #ffffff;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+    }
   </style>
 </head>
 <body data-theme="setouchi" class="min-h-screen">
@@ -173,7 +200,45 @@
       </div>
 
       <!-- 當日行程時間軸卡片列表 -->
-      <div id="timeline-list" class="space-y-3 pb-4"></div>
+      <div id="timeline-list" class="pb-3"></div>
+
+      <!-- 今日行程地圖與 Google Maps 完整路徑卡片 -->
+      <div id="day-route-map-card" class="card-minimal rounded-2xl p-4 mb-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-stone-800 flex items-center gap-1.5">
+              <span>🗺️</span> 今日行程地圖與路徑
+            </h3>
+            <p class="text-[11px] text-stone-400 mt-0.5">點擊站點編號可快速定位，支援一鍵開啟 Google Maps 多點路線</p>
+          </div>
+          <span id="route-stop-count" class="text-[11px] font-bold bg-theme-tint text-theme-primary border border-theme px-2.5 py-0.5 rounded-full shrink-0">
+            0 站
+          </span>
+        </div>
+
+        <!-- 互動站點與路徑地圖 -->
+        <div id="day-route-map" class="map-container-isolated w-full h-64 rounded-xl overflow-hidden border border-stone-200/80 bg-stone-100"></div>
+
+        <!-- 站點順序快捷膠囊 -->
+        <div id="day-route-chips" class="flex flex-wrap items-center gap-1.5"></div>
+
+        <!-- Google Maps 路徑模式切換與開啟按鈕 -->
+        <div class="pt-1 space-y-2">
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-[11px] font-semibold text-stone-400">Google Maps 路徑模式</span>
+            <div class="inline-flex bg-stone-100 p-0.5 rounded-xl text-[11px]" id="route-mode-picker">
+              <button type="button" data-route-mode="all" class="route-mode-btn px-2.5 py-1 rounded-lg font-bold bg-white text-theme-primary shadow-2xs transition">全部站點</button>
+              <button type="button" data-route-mode="driving" class="route-mode-btn px-2.5 py-1 rounded-lg font-semibold text-stone-500 transition">🚗 開車</button>
+              <button type="button" data-route-mode="walking" class="route-mode-btn px-2.5 py-1 rounded-lg font-semibold text-stone-500 transition">🚶 步行</button>
+            </div>
+          </div>
+          <a id="open-day-gmaps-btn" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer"
+            class="w-full inline-flex items-center justify-center gap-2 bg-theme-primary text-white text-xs font-bold py-2.5 px-4 rounded-xl shadow-sm active:scale-95 transition">
+            <span>📍</span>
+            <span>在 Google Maps 開啟今日所有站點與路徑圖</span>
+          </a>
+        </div>
+      </div>
     </section>
 
     <!-- ==================== TAB 2: 匯率記帳 (EXPENSES) ==================== -->
@@ -507,9 +572,44 @@
         <label class="block text-[11px] font-semibold text-stone-500 mb-1">行程筆記</label>
         <textarea id="act-note" rows="2" placeholder="必吃美食、預約代號或備註..." class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none"></textarea>
       </div>
+      <div>
+        <label class="block text-[11px] font-semibold text-stone-500 mb-1">前往下一站車程時間 (選填)</label>
+        <input type="text" id="act-transit" placeholder="例如：🚃 路面電車 · 約 15 分鐘" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
+      </div>
       <div class="flex gap-2 pt-1">
         <button type="button" id="cancel-modal-btn" class="flex-1 bg-stone-100 text-stone-600 text-xs font-bold py-2.5 rounded-xl">取消</button>
         <button type="button" id="save-activity-btn" class="flex-1 bg-theme-primary text-white text-xs font-bold py-2.5 rounded-xl">儲存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 站間車程時間快速編輯 Modal ==================== -->
+  <div id="transit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-xl space-y-3 animate-fade-in">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-stone-800">⏱️ 編輯站間車程時間</h3>
+        <button type="button" id="close-transit-modal-btn" class="text-stone-400 hover:text-stone-600 text-lg leading-none">✕</button>
+      </div>
+      <p id="transit-route-label" class="text-[11px] text-stone-500 bg-stone-50 border border-stone-100 rounded-xl px-3 py-2 leading-relaxed"></p>
+      <input type="hidden" id="transit-item-index" />
+      <div>
+        <label class="block text-[11px] font-semibold text-stone-500 mb-1.5">快速套用交通方式</label>
+        <div class="flex flex-wrap gap-1.5" id="transit-preset-btns">
+          <button type="button" data-transit-prefix="🚶 步行 · 約 " class="text-[11px] font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 px-2.5 py-1 rounded-full transition">🚶 步行</button>
+          <button type="button" data-transit-prefix="🚃 電車 · 約 " class="text-[11px] font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 px-2.5 py-1 rounded-full transition">🚃 電車</button>
+          <button type="button" data-transit-prefix="🚌 巴士 · 約 " class="text-[11px] font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 px-2.5 py-1 rounded-full transition">🚌 巴士</button>
+          <button type="button" data-transit-prefix="🚄 新幹線 · 約 " class="text-[11px] font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 px-2.5 py-1 rounded-full transition">🚄 新幹線</button>
+          <button type="button" data-transit-prefix="⛴️ 渡輪 · 約 " class="text-[11px] font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 px-2.5 py-1 rounded-full transition">⛴️ 渡輪</button>
+          <button type="button" data-transit-prefix="🚗 開車 · 約 " class="text-[11px] font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 px-2.5 py-1 rounded-full transition">🚗 開車</button>
+        </div>
+      </div>
+      <div>
+        <label class="block text-[11px] font-semibold text-stone-500 mb-1">交通與車程說明</label>
+        <input type="text" id="transit-input" placeholder="例如：🚌 利木津巴士 · 約 45 分鐘" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 focus:outline-none focus:border-stone-400" />
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button type="button" id="cancel-transit-modal-btn" class="flex-1 bg-stone-100 text-stone-600 text-xs font-bold py-2.5 rounded-xl">取消</button>
+        <button type="button" id="save-transit-btn" class="flex-1 bg-theme-primary text-white text-xs font-bold py-2.5 rounded-xl">儲存車程</button>
       </div>
     </div>
   </div>
@@ -600,60 +700,60 @@
               label: 'D1 (7/27)',
               title: 'Day 1 · 抵達廣島、廣島燒午餐與市區散策',
               items: [
-                { id: 'd1-1', time: '10:35', title: '抵達廣島機場 (HIJ) & 利木津巴士', desc: '搭乘中華航空 CI112 抵達，轉乘利木津巴士約 45 分鐘直達廣島車站新幹線口・廣島縣三原市本鄉町善入寺64-31', mapQuery: 'Hiroshima Airport', note: '抵達廣島車站後先至飯店寄放行李，順便領取 JR 周遊券' },
-                { id: 'd1-2', time: '12:30', title: '午餐：正宗廣島燒 (麗ちゃん / 八昌)', desc: '品嚐層層堆疊高麗菜與炒麵的道地鐵板廣島燒・廣島市南區松原町1-2', mapQuery: 'Rei-chan Hiroshima Station', note: '廣島站內 ekie 麗ちゃん交通最方便，免拖行李奔波' },
-                { id: 'd1-3', time: '14:30', title: '廣島城 & 縮景園散策', desc: '參觀鯉魚城天守閣與江戶時代回遊式庭園・廣島市中區基町21-1', mapQuery: 'Hiroshima Castle', note: '兩景點步行相距約 12 分鐘，夏季記得防曬補水' },
-                { id: 'd1-4', time: '17:00', title: '本通商店街逛街與晚餐', desc: '廣島最熱鬧的有頂棚拱廊商店街，避暑逛藥妝服飾與享用晚餐・廣島市中區本通', mapQuery: 'Hiroshima Hondori Shopping Street', note: '可順路買廣島檸檬風味伴手禮，早點回飯店休息' }
+                { id: 'd1-1', time: '10:35', title: '抵達廣島機場 (HIJ) & 利木津巴士', desc: '搭乘中華航空 CI112 抵達，轉乘利木津巴士約 45 分鐘直達廣島車站新幹線口・廣島縣三原市本鄉町善入寺64-31', mapQuery: 'Hiroshima Airport', note: '抵達廣島車站後先至飯店寄放行李，順便領取 JR 周遊券', lat: 34.4361, lng: 132.9194, transitToNext: '🚌 利木津巴士 · 約 45 分鐘' },
+                { id: 'd1-2', time: '12:30', title: '午餐：正宗廣島燒 (麗ちゃん / 八昌)', desc: '品嚐層層堆疊高麗菜與炒麵的道地鐵板廣島燒・廣島市南區松原町1-2', mapQuery: 'Rei-chan Hiroshima Station', note: '廣島站內 ekie 麗ちゃん交通最方便，免拖行李奔波', lat: 34.3977, lng: 132.4754, transitToNext: '🚃 路面電車 / 步行 · 約 15 分鐘' },
+                { id: 'd1-3', time: '14:30', title: '廣島城 & 縮景園散策', desc: '參觀鯉魚城天守閣與江戶時代回遊式庭園・廣島市中區基町21-1', mapQuery: 'Hiroshima Castle', note: '兩景點步行相距約 12 分鐘，夏季記得防曬補水', lat: 34.4027, lng: 132.4591, transitToNext: '🚶 步行 · 約 12 分鐘' },
+                { id: 'd1-4', time: '17:00', title: '本通商店街逛街與晚餐', desc: '廣島最熱鬧的有頂棚拱廊商店街，避暑逛藥妝服飾與享用晚餐・廣島市中區本通', mapQuery: 'Hiroshima Hondori Shopping Street', note: '可順路買廣島檸檬風味伴手禮，早點回飯店休息', lat: 34.3932, lng: 132.4573, transitToNext: '' }
               ]
             },
             {
               label: 'D2 (7/28)',
               title: 'Day 2 · 宮島嚴島神社與彌山纜車一日遊',
               items: [
-                { id: 'd2-1', time: '08:30', title: 'JR 廣島駅 → 宮島口轉搭渡輪', desc: '搭 JR 山陽本線至宮島口，轉乘 JR 渡輪 10 分鐘登島・廣島縣廿日市市宮島口1-11-5', mapQuery: 'Miyajimaguchi Ferry Terminal', note: '使用 JR Pass 可免費搭乘 JR 西日本宮島渡輪' },
-                { id: 'd2-2', time: '09:45', title: '嚴島神社 & 海上大鳥居', desc: '世界遺產日本三景之一，依潮汐欣賞海上或乾潮大鳥居・廣島縣廿日市市宮島町1-1', mapQuery: 'Itsukushima Shrine', note: '出發前先查好 7/28 當日滿潮與乾潮時間' },
-                { id: 'd2-3', time: '12:00', title: '宮島表參道商店街美食', desc: '大啖現烤肥美廣島牡蠣、炸楓葉饅頭與伊都岐咖啡・廣島縣廿日市市宮島町', mapQuery: 'Miyajima Omotesando Shopping Street', note: '必吃牡蠣屋與紅葉堂炸楓葉饅頭' },
-                { id: 'd2-4', time: '14:00', title: '彌山纜車眺望瀨戶內海', desc: '搭兩段式纜車登獅子岩展望台，遠眺瀨戶內海夏季蔚藍群島・廣島縣廿日市市宮島町紅葉谷公園', mapQuery: 'Miyajima Ropeway', note: '備好防曬與飲用水，獅子岩展望台視野極佳' },
-                { id: 'd2-5', time: '18:00', title: '晚餐：宮島名物穴子飯 (星鰻飯)', desc: '炭烤香氣十足的星鰻鋪滿熱飯，絕佳海島收尾・廣島縣廿日市市宮島口1-5-11', mapQuery: 'Anagomeshi Ueno Miyajimaguchi', note: '推薦宮島口「上野穴子飯」，也可外帶星鰻便當' }
+                { id: 'd2-1', time: '08:30', title: 'JR 廣島駅 → 宮島口轉搭渡輪', desc: '搭 JR 山陽本線至宮島口，轉乘 JR 渡輪 10 分鐘登島・廣島縣廿日市市宮島口1-11-5', mapQuery: 'Miyajimaguchi Ferry Terminal', note: '使用 JR Pass 可免費搭乘 JR 西日本宮島渡輪', lat: 34.3122, lng: 132.3031, transitToNext: '⛴️ JR 渡輪＋步行 · 約 20 分鐘' },
+                { id: 'd2-2', time: '09:45', title: '嚴島神社 & 海上大鳥居', desc: '世界遺產日本三景之一，依潮汐欣賞海上或乾潮大鳥居・廣島縣廿日市市宮島町1-1', mapQuery: 'Itsukushima Shrine', note: '出發前先查好 7/28 當日滿潮與乾潮時間', lat: 34.2960, lng: 132.3198, transitToNext: '🚶 步行 · 約 6 分鐘' },
+                { id: 'd2-3', time: '12:00', title: '宮島表參道商店街美食', desc: '大啖現烤肥美廣島牡蠣、炸楓葉饅頭與伊都岐咖啡・廣島縣廿日市市宮島町', mapQuery: 'Miyajima Omotesando Shopping Street', note: '必吃牡蠣屋與紅葉堂炸楓葉饅頭', lat: 34.2989, lng: 132.3216, transitToNext: '🚶 步行＋免費接駁車 · 約 15 分鐘' },
+                { id: 'd2-4', time: '14:00', title: '彌山纜車眺望瀨戶內海', desc: '搭兩段式纜車登獅子岩展望台，遠眺瀨戶內海夏季蔚藍群島・廣島縣廿日市市宮島町紅葉谷公園', mapQuery: 'Miyajima Ropeway', note: '備好防曬與飲用水，獅子岩展望台視野極佳', lat: 34.2877, lng: 132.3271, transitToNext: '⛴️ 下山＋渡輪返宮島口 · 約 35 分鐘' },
+                { id: 'd2-5', time: '18:00', title: '晚餐：宮島名物穴子飯 (星鰻飯)', desc: '炭烤香氣十足的星鰻鋪滿熱飯，絕佳海島收尾・廣島縣廿日市市宮島口1-5-11', mapQuery: 'Anagomeshi Ueno Miyajimaguchi', note: '推薦宮島口「上野穴子飯」，也可外帶星鰻便當', lat: 34.3119, lng: 132.3016, transitToNext: '' }
               ]
             },
             {
               label: 'D3 (7/29)',
               title: 'Day 3 · 廣島和平紀念公園、紙鶴塔與市區購物',
               items: [
-                { id: 'd3-1', time: '09:30', title: '廣島和平紀念公園 & 原爆圓頂館', desc: '世界文化遺產，漫步元安川畔與和平紀念資料館・廣島市中區大手町1-10', mapQuery: 'Atomic Bomb Dome Hiroshima', note: '從廣島駅搭路面電車 2 號或 6 號線直達' },
-                { id: 'd3-2', time: '11:30', title: '廣島紙鶴塔 (Orizuru Tower)', desc: '高空木造展望台俯瞰廣島市景，體驗摺紙鶴投入紙鶴牆・廣島市中區大手町1-2-1', mapQuery: 'Orizuru Tower Hiroshima', note: '頂樓微風露台拍照視角極佳' },
-                { id: 'd3-3', time: '14:30', title: 'LECT 購物中心 / 廣島站 ekie 採買', desc: '悠閒逛日系雜貨、蔦屋書店與廣島限定土產・廣島市西區扇2-1-45', mapQuery: 'LECT Hiroshima', note: '午後避暑吹冷氣，享受咖啡與甜點' },
-                { id: 'd3-4', time: '18:30', title: '晚餐：廣島沾麵或瀨戶內海海鮮居酒屋', desc: '品嚐微辣清爽的廣島特色冷沾麵或新鮮生魚片・廣島市中區八丁堀', mapQuery: 'Bakudanya Hiroshima', note: '夏天吃爆彈屋廣島沾麵超開胃' }
+                { id: 'd3-1', time: '09:30', title: '廣島和平紀念公園 & 原爆圓頂館', desc: '世界文化遺產，漫步元安川畔與和平紀念資料館・廣島市中區大手町1-10', mapQuery: 'Atomic Bomb Dome Hiroshima', note: '從廣島駅搭路面電車 2 號或 6 號線直達', lat: 34.3955, lng: 132.4536, transitToNext: '🚶 步行 · 約 2 分鐘' },
+                { id: 'd3-2', time: '11:30', title: '廣島紙鶴塔 (Orizuru Tower)', desc: '高空木造展望台俯瞰廣島市景，體驗摺紙鶴投入紙鶴牆・廣島市中區大手町1-2-1', mapQuery: 'Orizuru Tower Hiroshima', note: '頂樓微風露台拍照視角極佳', lat: 34.3956, lng: 132.4547, transitToNext: '🚃 路面電車＋接駁巴士 · 約 25 分鐘' },
+                { id: 'd3-3', time: '14:30', title: 'LECT 購物中心 / 廣島站 ekie 採買', desc: '悠閒逛日系雜貨、蔦屋書店與廣島限定土產・廣島市西區扇2-1-45', mapQuery: 'LECT Hiroshima', note: '午後避暑吹冷氣，享受咖啡與甜點', lat: 34.3749, lng: 132.3932, transitToNext: '🚌 巴士 / 電車返市區 · 約 25 分鐘' },
+                { id: 'd3-4', time: '18:30', title: '晚餐：廣島沾麵或瀨戶內海海鮮居酒屋', desc: '品嚐微辣清爽的廣島特色冷沾麵或新鮮生魚片・廣島市中區八丁堀', mapQuery: 'Bakudanya Hiroshima', note: '夏天吃爆彈屋廣島沾麵超開胃', lat: 34.3936, lng: 132.4638, transitToNext: '' }
               ]
             },
             {
               label: 'D4 (7/30)',
               title: 'Day 4 · 尾道貓之細道散策 & 移動至倉敷夜遊',
               items: [
-                { id: 'd4-1', time: '09:00', title: '山陽新幹線往尾道 (寄放行李)', desc: '廣島出發前往充滿懷舊海港風情的坂道小鎮尾道・廣島縣尾道市東御所町1-1', mapQuery: 'Onomichi Station', note: '於尾道駅或新尾道駅寄放行李，輕裝遊玩' },
-                { id: 'd4-2', time: '10:30', title: '千光寺纜車 & 貓之細道散策', desc: '搭纜車登千光寺展望台眺望尾道水道，沿貓之細道漫步下山・廣島縣尾道市東土堂町15-1', mapQuery: 'Senkoji Park Observatory', note: '午餐推薦品嚐道地尾道拉麵' },
-                { id: 'd4-3', time: '15:00', title: 'JR 山陽本線前往倉敷並辦理入住', desc: '從尾道搭電車約 1 小時直達倉敷，入住美觀地區旅宿・岡山縣倉敷市阿知1-1-1', mapQuery: 'Kurashiki Station', note: '先回飯店休息沖涼，傍晚再出門散步' },
-                { id: 'd4-4', time: '18:30', title: '夜間漫步倉敷美觀地區 (點燈運河)', desc: '欣賞由照明大師設計的夜間景觀點燈，白壁倒映倉敷川・岡山縣倉敷市本町', mapQuery: 'Kurashiki Bikan Historical Quarter', note: '夏夜微風涼爽，遊客少超好拍運河倒影' }
+                { id: 'd4-1', time: '09:00', title: '山陽新幹線往尾道 (寄放行李)', desc: '廣島出發前往充滿懷舊海港風情的坂道小鎮尾道・廣島縣尾道市東御所町1-1', mapQuery: 'Onomichi Station', note: '於尾道駅或新尾道駅寄放行李，輕裝遊玩', lat: 34.4046, lng: 133.1932, transitToNext: '🚶 步行＋千光寺纜車 · 約 18 分鐘' },
+                { id: 'd4-2', time: '10:30', title: '千光寺纜車 & 貓之細道散策', desc: '搭纜車登千光寺展望台眺望尾道水道，沿貓之細道漫步下山・廣島縣尾道市東土堂町15-1', mapQuery: 'Senkoji Park Observatory', note: '午餐推薦品嚐道地尾道拉麵', lat: 34.4106, lng: 133.1991, transitToNext: '🚃 JR 山陽本線 (尾道→倉敷) · 約 60 分鐘' },
+                { id: 'd4-3', time: '15:00', title: 'JR 山陽本線前往倉敷並辦理入住', desc: '從尾道搭電車約 1 小時直達倉敷，入住美觀地區旅宿・岡山縣倉敷市阿知1-1-1', mapQuery: 'Kurashiki Station', note: '先回飯店休息沖涼，傍晚再出門散步', lat: 34.6019, lng: 133.7656, transitToNext: '🚶 步行 · 約 12 分鐘' },
+                { id: 'd4-4', time: '18:30', title: '夜間漫步倉敷美觀地區 (點燈運河)', desc: '欣賞由照明大師設計的夜間景觀點燈，白壁倒映倉敷川・岡山縣倉敷市本町', mapQuery: 'Kurashiki Bikan Historical Quarter', note: '夏夜微風涼爽，遊客少超好拍運河倒影', lat: 34.5963, lng: 133.7717, transitToNext: '' }
               ]
             },
             {
               label: 'D5 (7/31)',
               title: 'Day 5 · 倉敷美觀遊船、美術館與 OUTLET 購物',
               items: [
-                { id: 'd5-1', time: '09:30', title: '倉敷川遊船體驗 & 美觀老街散策', desc: '戴斗笠搭乘小舟沿柳樹運河悠遊，感受江戶白壁風情・岡山縣倉敷市中央1-4-8', mapQuery: 'Kurashiki River Boat Tour', note: '建議 09:00 先到倉敷館觀光案內所購票劃位' },
-                { id: 'd5-2', time: '11:00', title: '大原美術館 & 倉敷常春藤廣場', desc: '日本首座西洋美術館與紅磚爬滿常春藤的文創廣場・岡山縣倉敷市中央1-1-15', mapQuery: 'Ohara Museum of Art', note: '夏季限定必吃岡山白桃聖代 (倉敷桃子)' },
-                { id: 'd5-3', time: '13:30', title: '倉敷牛仔褲街 & 文創雜貨', desc: '桃太郎牛仔褲發源地，必吃藍色丹寧霜淇淋與逛 mt 紙膠帶・岡山縣倉敷市中央1-10-11', mapQuery: 'Kurashiki Denim Street', note: '林源十郎商店頂樓可俯瞰老街屋瓦' },
-                { id: 'd5-4', time: '16:00', title: '三井 OUTLET PARK 倉敷 & Ario 倉敷', desc: '位於倉敷駅北口，日系品牌、運動用品與超市一次買齊・岡山縣倉敷市壽町12-3', mapQuery: 'Mitsui Outlet Park Kurashiki', note: '記得先到服務台領取外國旅客折價券' }
+                { id: 'd5-1', time: '09:30', title: '倉敷川遊船體驗 & 美觀老街散策', desc: '戴斗笠搭乘小舟沿柳樹運河悠遊，感受江戶白壁風情・岡山縣倉敷市中央1-4-8', mapQuery: 'Kurashiki River Boat Tour', note: '建議 09:00 先到倉敷館觀光案內所購票劃位', lat: 34.5955, lng: 133.7718, transitToNext: '🚶 步行 · 約 3 分鐘' },
+                { id: 'd5-2', time: '11:00', title: '大原美術館 & 倉敷常春藤廣場', desc: '日本首座西洋美術館與紅磚爬滿常春藤的文創廣場・岡山縣倉敷市中央1-1-15', mapQuery: 'Ohara Museum of Art', note: '夏季限定必吃岡山白桃聖代 (倉敷桃子)', lat: 34.5962, lng: 133.7706, transitToNext: '🚶 步行 · 約 5 分鐘' },
+                { id: 'd5-3', time: '13:30', title: '倉敷牛仔褲街 & 文創雜貨', desc: '桃太郎牛仔褲發源地，必吃藍色丹寧霜淇淋與逛 mt 紙膠帶・岡山縣倉敷市中央1-10-11', mapQuery: 'Kurashiki Denim Street', note: '林源十郎商店頂樓可俯瞰老街屋瓦', lat: 34.5945, lng: 133.7728, transitToNext: '🚶 步行穿越倉敷駅 · 約 18 分鐘' },
+                { id: 'd5-4', time: '16:00', title: '三井 OUTLET PARK 倉敷 & Ario 倉敷', desc: '位於倉敷駅北口，日系品牌、運動用品與超市一次買齊・岡山縣倉敷市壽町12-3', mapQuery: 'Mitsui Outlet Park Kurashiki', note: '記得先到服務台領取外國旅客折價券', lat: 34.6042, lng: 133.7634, transitToNext: '' }
               ]
             },
             {
               label: 'D6 (8/1)',
               title: 'Day 6 · 搭巴士赴機場與返台',
               items: [
-                { id: 'd6-1', time: '08:30', title: '出發搭利木津巴士前往廣島機場 (HIJ)', desc: '退房後前往廣島車站新幹線口搭車，約 45 分鐘抵達機場・廣島市南區松原町1-2', mapQuery: 'Hiroshima Station Shinkansen Entrance', note: '若前一晚住倉敷，請更早搭新幹線返回廣島駅銜接巴士' },
-                { id: 'd6-2', time: '09:30', title: '廣島機場辦理登機與免稅店採買', desc: '辦理報到託運行李，最後採買廣島楓葉饅頭與檸檬伴手禮・廣島縣三原市本鄉町善入寺64-31', mapQuery: 'Hiroshima Airport', note: '確認護照與免稅單據收妥，果凍布丁類需放託運' },
-                { id: 'd6-3', time: '11:35', title: '搭乘中華航空 CI113 返回桃園機場', desc: 'HIJ 11:35 起飛 → TPE 13:15 平安抵達台灣，結束美好旅程・廣島機場國際線航廈', mapQuery: 'Hiroshima Airport', note: '回程時間充裕，下午回到家還可以好好整理行李' }
+                { id: 'd6-1', time: '08:30', title: '出發搭利木津巴士前往廣島機場 (HIJ)', desc: '退房後前往廣島車站新幹線口搭車，約 45 分鐘抵達機場・廣島市南區松原町1-2', mapQuery: 'Hiroshima Station Shinkansen Entrance', note: '若前一晚住倉敷，請更早搭新幹線返回廣島駅銜接巴士', lat: 34.3984, lng: 132.4757, transitToNext: '🚌 利木津巴士 · 約 45 分鐘' },
+                { id: 'd6-2', time: '09:30', title: '廣島機場辦理登機與免稅店採買', desc: '辦理報到託運行李，最後採買廣島楓葉饅頭與檸檬伴手禮・廣島縣三原市本鄉町善入寺64-31', mapQuery: 'Hiroshima Airport', note: '確認護照與免稅單據收妥，果凍布丁類需放託運', lat: 34.4361, lng: 132.9194, transitToNext: '🚶 步行前往國際線登機門 · 約 15 分鐘' },
+                { id: 'd6-3', time: '11:35', title: '搭乘中華航空 CI113 返回桃園機場', desc: 'HIJ 11:35 起飛 → TPE 13:15 平安抵達台灣，結束美好旅程・廣島機場國際線航廈', mapQuery: 'Hiroshima Airport', note: '回程時間充裕，下午回到家還可以好好整理行李', lat: 34.4368, lng: 132.9181, transitToNext: '' }
               ]
             }
           ],
@@ -742,7 +842,25 @@
           : def.expenses;
 
         const days = Array.isArray(parsed.days) && parsed.days.length > 0 ? parsed.days : def.days;
-        const activeDay = typeof parsed.activeDay === 'number' && parsed.activeDay >= 0 && parsed.activeDay < days.length
+        // 針對既有雲端/本機資料，若缺少座標或站間車程時間則自動補齊預設值（不覆蓋已修改資料）
+        const defaultItemMap = {};
+        def.days.forEach(d => {
+          d.items.forEach(it => { defaultItemMap[it.id] = it; });
+        });
+        const enrichedDays = days.map(day => ({
+          ...day,
+          items: Array.isArray(day.items) ? day.items.map(it => {
+            const ref = defaultItemMap[it.id];
+            return {
+              ...it,
+              lat: typeof it.lat === 'number' ? it.lat : (ref ? ref.lat : undefined),
+              lng: typeof it.lng === 'number' ? it.lng : (ref ? ref.lng : undefined),
+              transitToNext: typeof it.transitToNext === 'string' ? it.transitToNext : (ref ? (ref.transitToNext || '') : '')
+            };
+          }) : []
+        }));
+
+        const activeDay = typeof parsed.activeDay === 'number' && parsed.activeDay >= 0 && parsed.activeDay < enrichedDays.length
           ? parsed.activeDay
           : 0;
 
@@ -755,18 +873,12 @@
             ...(parsed.meta || {}),
             hotels: Array.isArray(parsed.meta && parsed.meta.hotels) ? parsed.meta.hotels : def.meta.hotels
           },
-          days: days,
+          days: enrichedDays,
           rate: Number(parsed.rate) > 0 ? Number(parsed.rate) : def.rate,
           expenses: expenses,
           checklist: checklist
         };
       }
-
-      let currentTripId = getSavedTripId();
-      let state = loadLocalState(currentTripId);
-      let confirmCallback = null;
-      let toastTimer = null;
-      let notePushTimer = null;
 
       function loadLocalState(tripId) {
         const raw = safeStorageGet(STORAGE_PREFIX + tripId);
@@ -781,6 +893,13 @@
       function saveLocalState() {
         safeStorageSet(STORAGE_PREFIX + currentTripId, JSON.stringify(state));
       }
+
+      let currentTripId = getSavedTripId();
+      let state = loadLocalState(currentTripId);
+      let confirmCallback = null;
+      let toastTimer = null;
+      let notePushTimer = null;
+      let selectedRouteMode = 'all';
 
       function showToast(msg) {
         const el = document.getElementById('toast');
@@ -947,46 +1066,56 @@
           btn.classList.toggle('ring-stone-700', isSelected);
           btn.classList.toggle('bg-theme-tint', isSelected);
         });
+        // 主題色更新時同步重繪地圖路徑顏色
+        if (typeof RouteMap !== 'undefined' && state && state.days) {
+          RouteMap.render(state.days[state.activeDay] || state.days[0]);
+        }
       }
 
       function renderTripMeta() {
-        document.getElementById('display-title').textContent = state.meta.title;
-        document.getElementById('display-subtitle').textContent = state.meta.subtitle;
-        document.getElementById('display-dates').textContent = state.meta.dates;
+        const meta = state.meta || getDefaultState().meta;
+        document.getElementById('display-title').textContent = meta.title || '廣島・倉敷 6天5夜 旅遊行程';
+        document.getElementById('display-subtitle').textContent = meta.subtitle || 'HIROSHIMA & KURASHIKI TRIP';
+        document.getElementById('display-dates').textContent = meta.dates || '2027.07.27 - 2027.08.01';
         document.getElementById('header-trip-id').textContent = currentTripId;
-        document.getElementById('settings-trip-id-input').value = currentTripId;
 
-        document.getElementById('flight-out-date').textContent = state.meta.outDate;
-        document.getElementById('flight-out-info').textContent = state.meta.outInfo;
-        document.getElementById('flight-in-date').textContent = state.meta.inDate;
-        document.getElementById('flight-in-info').textContent = state.meta.inInfo;
+        document.getElementById('flight-out-date').textContent = meta.outDate || '';
+        document.getElementById('flight-out-info').textContent = meta.outInfo || '';
+        document.getElementById('flight-in-date').textContent = meta.inDate || '';
+        document.getElementById('flight-in-info').textContent = meta.inInfo || '';
 
-        const hotelsList = document.getElementById('hotels-list');
-        hotelsList.innerHTML = state.meta.hotels.map(h => `
-          <div class="bg-stone-50 rounded-xl px-3 py-2 border border-stone-100 text-xs text-stone-700 font-medium leading-relaxed">
-            🏨 ${escapeHtml(h)}
-          </div>
-        `).join('');
-
-        // 同步設定頁表單值
-        document.getElementById('set-title').value = state.meta.title;
-        document.getElementById('set-dates').value = state.meta.dates;
-        document.getElementById('set-out-date').value = state.meta.outDate;
-        document.getElementById('set-out-info').value = state.meta.outInfo;
-        document.getElementById('set-in-date').value = state.meta.inDate;
-        document.getElementById('set-in-info').value = state.meta.inInfo;
-        document.getElementById('set-hotels').value = state.meta.hotels.join('\n');
-
-        // 展開/收合航班旅宿卡片
-        const body = document.getElementById('trip-info-body');
-        const chevron = document.getElementById('trip-info-chevron');
-        if (state.infoExpanded) {
-          body.classList.remove('hidden');
-          chevron.style.transform = 'rotate(0deg)';
+        const hotelsEl = document.getElementById('hotels-list');
+        const hotels = Array.isArray(meta.hotels) ? meta.hotels : [];
+        if (hotels.length) {
+          hotelsEl.innerHTML = hotels.map(h => `
+            <div class="bg-stone-50 rounded-xl px-3 py-2 border border-stone-100 text-xs text-stone-700 font-medium leading-snug">
+              🏨 ${escapeHtml(h)}
+            </div>
+          `).join('');
         } else {
-          body.classList.add('hidden');
-          chevron.style.transform = 'rotate(-90deg)';
+          hotelsEl.innerHTML = `<div class="text-xs text-stone-400">尚未設定旅宿資訊</div>`;
         }
+
+        const bodyEl = document.getElementById('trip-info-body');
+        const chevEl = document.getElementById('trip-info-chevron');
+        bodyEl.classList.toggle('hidden', !state.infoExpanded);
+        chevEl.style.transform = state.infoExpanded ? 'rotate(0deg)' : 'rotate(-90deg)';
+
+        // 同步風格設定頁的表單欄位（避免覆蓋正在輸入中的欄位）
+        const syncInput = (id, val) => {
+          const input = document.getElementById(id);
+          if (input && document.activeElement !== input) {
+            input.value = val || '';
+          }
+        };
+        syncInput('settings-trip-id-input', currentTripId);
+        syncInput('set-title', meta.title);
+        syncInput('set-dates', meta.dates);
+        syncInput('set-out-date', meta.outDate);
+        syncInput('set-out-info', meta.outInfo);
+        syncInput('set-in-date', meta.inDate);
+        syncInput('set-in-info', meta.inInfo);
+        syncInput('set-hotels', hotels.join('\n'));
       }
 
       function renderDayPills() {
@@ -1013,65 +1142,6 @@
         if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
           activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
         }
-      }
-
-      function renderTimeline() {
-        const day = state.days[state.activeDay] || state.days[0];
-        if (!day) return;
-
-        document.getElementById('current-day-title').textContent = day.title;
-        document.getElementById('current-day-count').textContent = `共 ${day.items.length} 個行程`;
-
-        const list = document.getElementById('timeline-list');
-        if (!day.items.length) {
-          list.innerHTML = `
-            <div class="card-minimal rounded-2xl p-6 text-center text-xs text-stone-400">
-              這一天還沒有安排行程，點右上角「＋ 新增行程」開始規劃吧！
-            </div>
-          `;
-          return;
-        }
-
-        list.innerHTML = day.items.map((item, idx) => {
-          const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.mapQuery || item.title)}`;
-          return `
-            <div class="card-minimal rounded-2xl p-4 space-y-2.5">
-              <div class="flex items-start justify-between gap-2">
-                <div class="flex items-center gap-2 min-w-0">
-                  <span class="bg-theme-tint text-theme-primary border border-theme text-[11px] font-bold px-2.5 py-0.5 rounded-full shrink-0">
-                    ${escapeHtml(item.time || '--:--')}
-                  </span>
-                  <h3 class="text-sm font-bold text-stone-800 leading-snug">${escapeHtml(item.title)}</h3>
-                </div>
-                <div class="flex items-center gap-1 shrink-0">
-                  <button type="button" data-act-action="up" data-index="${idx}" title="上移"
-                    class="w-6 h-6 rounded-lg bg-stone-50 hover:bg-stone-100 text-stone-400 text-[11px] flex items-center justify-center ${idx === 0 ? 'opacity-30 pointer-events-none' : ''}">▲</button>
-                  <button type="button" data-act-action="down" data-index="${idx}" title="下移"
-                    class="w-6 h-6 rounded-lg bg-stone-50 hover:bg-stone-100 text-stone-400 text-[11px] flex items-center justify-center ${idx === day.items.length - 1 ? 'opacity-30 pointer-events-none' : ''}">▼</button>
-                  <button type="button" data-act-action="edit" data-id="${escapeHtml(item.id)}" title="編輯"
-                    class="w-6 h-6 rounded-lg bg-stone-50 hover:bg-stone-100 text-stone-500 text-xs flex items-center justify-center">✎</button>
-                  <button type="button" data-act-action="delete" data-id="${escapeHtml(item.id)}" title="刪除"
-                    class="w-6 h-6 rounded-lg bg-stone-50 hover:bg-rose-50 text-stone-400 hover:text-rose-500 text-xs flex items-center justify-center">✕</button>
-                </div>
-              </div>
-
-              ${item.desc ? `<p class="text-xs text-stone-500 leading-relaxed">${escapeHtml(item.desc)}</p>` : ''}
-
-              <div class="flex items-center gap-2 pt-0.5">
-                <a href="${mapUrl}" target="_blank" rel="noopener noreferrer"
-                  class="inline-flex items-center gap-1 bg-stone-100 hover:bg-stone-200 text-stone-700 text-[11px] font-bold px-3 py-1.5 rounded-full transition">
-                  📍 導航 Maps
-                </a>
-              </div>
-
-              <div class="pt-1">
-                <input type="text" data-note-id="${escapeHtml(item.id)}" value="${escapeHtml(item.note || '')}"
-                  placeholder="📝 點擊新增此行程筆記或備註..."
-                  class="act-note-input w-full text-xs bg-stone-50 border border-stone-200/80 rounded-xl px-3 py-2 text-stone-600 placeholder-stone-400 focus:outline-none focus:border-stone-400" />
-              </div>
-            </div>
-          `;
-        }).join('');
       }
 
       function toTwd(amount, currency) {
@@ -1229,6 +1299,336 @@
         renderChecklist();
       }
 
+      /* ========================================================================
+         4.5 今日互動地圖與 Google Maps 完整路徑模組
+         ======================================================================== */
+      const RouteMap = {
+        map: null,
+        layerGroup: null,
+        markersByIdx: {},
+        geocodeCache: {},
+        geocodeInFlight: new Set(),
+
+        getThemeColor() {
+          const val = getComputedStyle(document.body).getPropertyValue('--theme-primary');
+          return (val && val.trim()) ? val.trim() : '#3b6978';
+        },
+
+        // 計算兩點直線距離並推估預設車程（用於使用者自訂新景點尚未填車程時）
+        estimateTransit(a, b) {
+          if (!a || !b || typeof a.lat !== 'number' || typeof a.lng !== 'number' || typeof b.lat !== 'number' || typeof b.lng !== 'number') {
+            return '';
+          }
+          const toRad = d => d * Math.PI / 180;
+          const R = 6371;
+          const dLat = toRad(b.lat - a.lat);
+          const dLng = toRad(b.lng - a.lng);
+          const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+          const distKm = 2 * R * Math.asin(Math.sqrt(h));
+          if (distKm < 1.2) {
+            const mins = Math.max(3, Math.round((distKm * 1.25 / 4.5) * 60));
+            return `🚶 步行 · 約 ${mins} 分鐘`;
+          }
+          const mins = Math.max(8, Math.round((distKm * 1.2 / 35) * 60));
+          return `🚃 車程 · 約 ${mins} 分鐘`;
+        },
+
+        // 組合今日完整多站點 Google Maps 路徑網址
+        buildDayGoogleMapsUrl(items, mode) {
+          const stops = items.map(it => (it.mapQuery || it.title || '').trim()).filter(Boolean);
+          if (!stops.length) return 'https://www.google.com/maps';
+          if (stops.length === 1) {
+            return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(stops[0])}`;
+          }
+          if (mode === 'driving' || mode === 'walking') {
+            const origin = encodeURIComponent(stops[0]);
+            const dest = encodeURIComponent(stops[stops.length - 1]);
+            const middle = stops.slice(1, -1).map(s => encodeURIComponent(s)).join('|');
+            let url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}&travelmode=${mode}`;
+            if (middle) url += `&waypoints=${middle}`;
+            return url;
+          }
+          // 「全部站點」模式：使用多點路徑網址，讓 Google Maps 一次標出所有站點與串連路線
+          return `https://www.google.com/maps/dir/${stops.map(s => encodeURIComponent(s)).join('/')}`;
+        },
+
+        // 針對使用者手動新增、尚無經緯度的景點自動進行地理編碼定位
+        async geocodeMissingItems(day) {
+          if (!day || !Array.isArray(day.items)) return;
+          let updated = false;
+          for (const item of day.items) {
+            if (typeof item.lat === 'number' && typeof item.lng === 'number') continue;
+            const query = (item.mapQuery || item.title || '').trim();
+            if (!query) continue;
+
+            if (this.geocodeCache[query]) {
+              item.lat = this.geocodeCache[query].lat;
+              item.lng = this.geocodeCache[query].lng;
+              updated = true;
+              continue;
+            }
+            if (this.geocodeInFlight.has(query)) continue;
+            this.geocodeInFlight.add(query);
+            try {
+              const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`);
+              if (res.ok) {
+                const data = await res.json();
+                if (Array.isArray(data) && data[0]) {
+                  const lat = parseFloat(data[0].lat);
+                  const lng = parseFloat(data[0].lon);
+                  if (!isNaN(lat) && !isNaN(lng)) {
+                    this.geocodeCache[query] = { lat, lng };
+                    item.lat = lat;
+                    item.lng = lng;
+                    updated = true;
+                  }
+                }
+              }
+            } catch (e) {
+              // 離線或限流時靜默忽略
+            } finally {
+              this.geocodeInFlight.delete(query);
+            }
+          }
+          if (updated) {
+            saveLocalState();
+            const currentDay = state.days[state.activeDay];
+            if (currentDay === day) {
+              this.render(currentDay);
+            }
+          }
+        },
+
+        invalidate() {
+          if (this.map) {
+            setTimeout(() => {
+              try { this.map.invalidateSize(); } catch (e) {}
+            }, 120);
+          }
+        },
+
+        focusStop(idx) {
+          const marker = this.markersByIdx[idx];
+          if (marker && this.map) {
+            this.map.flyTo(marker.getLatLng(), Math.max(this.map.getZoom(), 14), { duration: 0.45 });
+            marker.openPopup();
+          } else {
+            showToast('此站點尚無地圖座標，請點下方開啟 Google Maps');
+          }
+        },
+
+        render(day) {
+          const cardEl = document.getElementById('day-route-map-card');
+          const mapEl = document.getElementById('day-route-map');
+          const countEl = document.getElementById('route-stop-count');
+          const chipsEl = document.getElementById('day-route-chips');
+          const gmapsBtn = document.getElementById('open-day-gmaps-btn');
+          if (!cardEl || !mapEl) return;
+
+          const items = (day && Array.isArray(day.items)) ? day.items : [];
+          countEl.textContent = `${items.length} 站`;
+
+          // 更新 Google Maps 完整路線連結
+          gmapsBtn.href = this.buildDayGoogleMapsUrl(items, selectedRouteMode);
+          if (!items.length) {
+            gmapsBtn.classList.add('opacity-50', 'pointer-events-none');
+          } else {
+            gmapsBtn.classList.remove('opacity-50', 'pointer-events-none');
+          }
+
+          // 渲染站點順序膠囊
+          if (!items.length) {
+            chipsEl.innerHTML = '<span class="text-[11px] text-stone-400">新增行程後即會自動繪製今日路徑圖</span>';
+          } else {
+            chipsEl.innerHTML = items.map((it, idx) => `
+              <button type="button" data-focus-stop="${idx}"
+                class="inline-flex items-center gap-1 bg-stone-50 hover:bg-theme-tint border border-stone-200/80 rounded-full px-2.5 py-1 text-[11px] font-semibold text-stone-700 transition active:scale-95">
+                <span class="w-4 h-4 rounded-full bg-theme-primary text-white text-[10px] font-bold inline-flex items-center justify-center shrink-0">${idx + 1}</span>
+                <span class="max-w-[110px] truncate">${escapeHtml(it.title)}</span>
+              </button>
+              ${idx < items.length - 1 ? '<span class="text-stone-300 text-xs font-bold">→</span>' : ''}
+            `).join('');
+          }
+
+          // 離線或 Leaflet 未載入時顯示友善提示
+          if (typeof window.L === 'undefined') {
+            mapEl.innerHTML = `
+              <div class="w-full h-full flex flex-col items-center justify-center p-4 text-center text-xs text-stone-500 gap-1">
+                <span class="text-xl">🗺️</span>
+                <span>地圖元件載入中或目前為離線模式</span>
+                <span class="text-[11px] text-stone-400">仍可點擊下方按鈕直接開啟 Google Maps 路線</span>
+              </div>
+            `;
+            return;
+          }
+
+          // 初始化 Leaflet 地圖
+          if (!this.map) {
+            this.map = L.map(mapEl, {
+              zoomControl: true,
+              scrollWheelZoom: false
+            }).setView([34.3963, 132.4596], 11);
+
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+              maxZoom: 19,
+              attribution: '&copy; OpenStreetMap &copy; CARTO'
+            }).addTo(this.map);
+
+            this.layerGroup = L.layerGroup().addTo(this.map);
+          }
+
+          this.layerGroup.clearLayers();
+          this.markersByIdx = {};
+
+          const coords = [];
+          const themeColor = this.getThemeColor();
+
+          items.forEach((item, idx) => {
+            if (typeof item.lat !== 'number' || typeof item.lng !== 'number') return;
+            const latlng = [item.lat, item.lng];
+            coords.push(latlng);
+
+            const icon = L.divIcon({
+              className: '',
+              html: `<div class="route-pin-badge">${idx + 1}</div>`,
+              iconSize: [28, 28],
+              iconAnchor: [14, 14],
+              popupAnchor: [0, -14]
+            });
+
+            const singleMapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.mapQuery || item.title)}`;
+            const marker = L.marker(latlng, { icon }).addTo(this.layerGroup);
+            marker.bindPopup(`
+              <div style="font-family:inherit;min-width:150px;">
+                <div style="font-size:11px;font-weight:700;color:${themeColor};margin-bottom:2px;">第 ${idx + 1} 站 · ${escapeHtml(item.time || '--:--')}</div>
+                <div style="font-size:12px;font-weight:700;color:#292524;margin-bottom:4px;">${escapeHtml(item.title)}</div>
+                <a href="${singleMapUrl}" target="_blank" rel="noopener noreferrer" style="font-size:11px;font-weight:700;color:${themeColor};text-decoration:underline;">📍 在 Google Maps 查看</a>
+              </div>
+            `);
+            this.markersByIdx[idx] = marker;
+          });
+
+          // 繪製站點串連路徑線
+          if (coords.length >= 2) {
+            L.polyline(coords, {
+              color: themeColor,
+              weight: 3.5,
+              opacity: 0.82,
+              dashArray: '7, 7'
+            }).addTo(this.layerGroup);
+          }
+
+          // 自動調整地圖視野包含今日所有站點
+          if (coords.length >= 2) {
+            const bounds = L.latLngBounds(coords);
+            this.map.fitBounds(bounds, { padding: [32, 32], maxZoom: 15 });
+          } else if (coords.length === 1) {
+            this.map.setView(coords[0], 14);
+          } else {
+            this.map.setView([34.3963, 132.4596], 10);
+          }
+
+          this.invalidate();
+          // 背景自動幫手動新增且無座標的站點補查定位
+          this.geocodeMissingItems(day);
+        }
+      };
+
+      function renderTimeline() {
+        const day = state.days[state.activeDay] || state.days[0];
+        if (!day) return;
+
+        document.getElementById('current-day-title').textContent = day.title;
+        document.getElementById('current-day-count').textContent = `共 ${day.items.length} 個行程`;
+
+        const list = document.getElementById('timeline-list');
+        if (!day.items.length) {
+          list.innerHTML = `
+            <div class="card-minimal rounded-2xl p-6 text-center text-xs text-stone-400">
+              這一天還沒有安排行程，點右上角「＋ 新增行程」開始規劃吧！
+            </div>
+          `;
+          RouteMap.render(day);
+          return;
+        }
+
+        list.innerHTML = day.items.map((item, idx) => {
+          const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.mapQuery || item.title)}`;
+          const nextItem = day.items[idx + 1];
+
+          // 站點間的車程時間連接條
+          let connectorHtml = '';
+          if (nextItem) {
+            const transitText = item.transitToNext || RouteMap.estimateTransit(item, nextItem);
+            const segDirUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(item.mapQuery || item.title)}&destination=${encodeURIComponent(nextItem.mapQuery || nextItem.title)}&travelmode=transit`;
+            connectorHtml = `
+              <div class="relative flex items-center py-2.5 pl-4 pr-1">
+                <div class="absolute left-7 top-0 bottom-0 border-l-2 border-dashed border-stone-300/90"></div>
+                <div class="relative z-10 ml-6 flex items-center flex-wrap gap-1.5">
+                  <button type="button" data-edit-transit-idx="${idx}"
+                    class="inline-flex items-center gap-1.5 bg-white hover:bg-theme-tint border border-stone-200/90 rounded-full px-3 py-1 text-[11px] font-semibold text-stone-600 shadow-2xs transition active:scale-95">
+                    <span>${transitText ? escapeHtml(transitText) : '⏱️ 新增車程時間'}</span>
+                    <span class="text-stone-400 text-[10px]">✎</span>
+                  </button>
+                  <a href="${segDirUrl}" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1 bg-theme-tint hover:opacity-90 border border-theme text-theme-primary rounded-full px-2.5 py-1 text-[10px] font-bold transition">
+                    🗺️ 查路線
+                  </a>
+                </div>
+              </div>
+            `;
+          }
+
+          return `
+            <div class="card-minimal rounded-2xl p-4 space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-5 h-5 rounded-full bg-theme-primary text-white text-[10px] font-bold inline-flex items-center justify-center shrink-0">
+                    ${idx + 1}
+                  </span>
+                  <span class="bg-theme-tint text-theme-primary border border-theme text-[11px] font-bold px-2.5 py-0.5 rounded-full shrink-0">
+                    ${escapeHtml(item.time || '--:--')}
+                  </span>
+                  <h3 class="text-sm font-bold text-stone-800 leading-snug">${escapeHtml(item.title)}</h3>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-act-action="up" data-index="${idx}" title="上移"
+                    class="w-6 h-6 rounded-lg bg-stone-50 hover:bg-stone-100 text-stone-400 text-[11px] flex items-center justify-center ${idx === 0 ? 'opacity-30 pointer-events-none' : ''}">▲</button>
+                  <button type="button" data-act-action="down" data-index="${idx}" title="下移"
+                    class="w-6 h-6 rounded-lg bg-stone-50 hover:bg-stone-100 text-stone-400 text-[11px] flex items-center justify-center ${idx === day.items.length - 1 ? 'opacity-30 pointer-events-none' : ''}">▼</button>
+                  <button type="button" data-act-action="edit" data-id="${escapeHtml(item.id)}" title="編輯"
+                    class="w-6 h-6 rounded-lg bg-stone-50 hover:bg-stone-100 text-stone-500 text-xs flex items-center justify-center">✎</button>
+                  <button type="button" data-act-action="delete" data-id="${escapeHtml(item.id)}" title="刪除"
+                    class="w-6 h-6 rounded-lg bg-stone-50 hover:bg-rose-50 text-stone-400 hover:text-rose-500 text-xs flex items-center justify-center">✕</button>
+                </div>
+              </div>
+
+              ${item.desc ? `<p class="text-xs text-stone-500 leading-relaxed">${escapeHtml(item.desc)}</p>` : ''}
+
+              <div class="flex items-center gap-2 pt-0.5">
+                <a href="${mapUrl}" target="_blank" rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1 bg-stone-100 hover:bg-stone-200 text-stone-700 text-[11px] font-bold px-3 py-1.5 rounded-full transition">
+                  📍 導航 Maps
+                </a>
+                <button type="button" data-focus-stop="${idx}"
+                  class="inline-flex items-center gap-1 bg-theme-tint hover:opacity-90 border border-theme text-theme-primary text-[11px] font-bold px-3 py-1.5 rounded-full transition">
+                  🎯 地圖定位
+                </button>
+              </div>
+
+              <div class="pt-1">
+                <input type="text" data-note-id="${escapeHtml(item.id)}" value="${escapeHtml(item.note || '')}"
+                  placeholder="📝 點擊新增此行程筆記或備註..."
+                  class="act-note-input w-full text-xs bg-stone-50 border border-stone-200/80 rounded-xl px-3 py-2 text-stone-600 placeholder-stone-400 focus:outline-none focus:border-stone-400" />
+              </div>
+            </div>
+            ${connectorHtml}
+          `;
+        }).join('');
+
+        // 同步繪製今日行程地圖與路徑
+        RouteMap.render(day);
+      }
       function switchTab(tabName) {
         document.querySelectorAll('.tab-section').forEach(sec => {
           sec.classList.toggle('hidden', sec.id !== 'tab-' + tabName);
@@ -1240,6 +1640,9 @@
           btn.classList.toggle('text-stone-400', !active);
           btn.classList.toggle('font-medium', !active);
         });
+        if (tabName === 'itinerary') {
+          RouteMap.invalidate();
+        }
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
@@ -1255,12 +1658,33 @@
         document.getElementById('act-desc').value = activity ? (activity.desc || '') : '';
         document.getElementById('act-map').value = activity ? (activity.mapQuery || '') : '';
         document.getElementById('act-note').value = activity ? (activity.note || '') : '';
+        document.getElementById('act-transit').value = activity ? (activity.transitToNext || '') : '';
         modal.classList.remove('hidden');
         modal.classList.add('flex');
       }
 
       function closeActivityModal() {
         const modal = document.getElementById('activity-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function openTransitModal(idx) {
+        const day = state.days[state.activeDay];
+        if (!day || !day.items[idx] || !day.items[idx + 1]) return;
+        const fromItem = day.items[idx];
+        const toItem = day.items[idx + 1];
+        const modal = document.getElementById('transit-modal');
+        document.getElementById('transit-item-index').value = String(idx);
+        document.getElementById('transit-route-label').textContent = `從「${fromItem.title}」前往「${toItem.title}」`;
+        document.getElementById('transit-input').value = fromItem.transitToNext || RouteMap.estimateTransit(fromItem, toItem) || '';
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setTimeout(() => document.getElementById('transit-input').focus(), 60);
+      }
+
+      function closeTransitModal() {
+        const modal = document.getElementById('transit-modal');
         modal.classList.add('hidden');
         modal.classList.remove('flex');
       }
@@ -1418,6 +1842,7 @@
           const desc = document.getElementById('act-desc').value.trim();
           const mapQuery = document.getElementById('act-map').value.trim();
           const note = document.getElementById('act-note').value.trim();
+          const transitToNext = document.getElementById('act-transit').value.trim();
 
           if (!title) {
             showToast('請輸入景點或活動名稱');
@@ -1430,11 +1855,18 @@
           if (id) {
             const target = day.items.find(item => item.id === id);
             if (target) {
+              const nextQuery = mapQuery || title;
+              // 若更改了地點關鍵字，清除舊座標讓地圖自動重新定位
+              if (target.mapQuery !== nextQuery) {
+                delete target.lat;
+                delete target.lng;
+              }
               target.time = time || '--:--';
               target.title = title;
               target.desc = desc;
-              target.mapQuery = mapQuery || title;
+              target.mapQuery = nextQuery;
               target.note = note;
+              target.transitToNext = transitToNext;
             }
             showToast('已更新行程');
           } else {
@@ -1444,7 +1876,8 @@
               title: title,
               desc: desc,
               mapQuery: mapQuery || title,
-              note: note
+              note: note,
+              transitToNext: transitToNext
             });
             showToast('已新增行程');
           }
@@ -1454,9 +1887,51 @@
           closeActivityModal();
         });
 
-        // 行程卡片操作事件委派（上移／下移／編輯／刪除）
+        // 站間車程時間 Modal 事件
+        document.getElementById('close-transit-modal-btn').addEventListener('click', closeTransitModal);
+        document.getElementById('cancel-transit-modal-btn').addEventListener('click', closeTransitModal);
+        document.getElementById('transit-modal').addEventListener('click', (e) => {
+          if (e.target.id === 'transit-modal') closeTransitModal();
+        });
+        document.getElementById('transit-preset-btns').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-transit-prefix]');
+          if (!btn) return;
+          const input = document.getElementById('transit-input');
+          input.value = btn.getAttribute('data-transit-prefix') + '15 分鐘';
+          input.focus();
+        });
+        document.getElementById('save-transit-btn').addEventListener('click', () => {
+          const idx = Number(document.getElementById('transit-item-index').value);
+          const day = state.days[state.activeDay];
+          if (!day || isNaN(idx) || !day.items[idx]) return;
+          day.items[idx].transitToNext = document.getElementById('transit-input').value.trim();
+          saveState();
+          renderTimeline();
+          closeTransitModal();
+          showToast('已更新站間車程時間');
+        });
+
+        // 行程卡片操作事件委派（上移／下移／編輯／刪除／站間車程／地圖定位）
         const timelineEl = document.getElementById('timeline-list');
         timelineEl.addEventListener('click', (e) => {
+          const transitBtn = e.target.closest('[data-edit-transit-idx]');
+          if (transitBtn) {
+            const idx = Number(transitBtn.getAttribute('data-edit-transit-idx'));
+            if (!isNaN(idx)) openTransitModal(idx);
+            return;
+          }
+
+          const focusBtn = e.target.closest('[data-focus-stop]');
+          if (focusBtn) {
+            const idx = Number(focusBtn.getAttribute('data-focus-stop'));
+            if (!isNaN(idx)) {
+              const mapCard = document.getElementById('day-route-map-card');
+              if (mapCard) mapCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              setTimeout(() => RouteMap.focusStop(idx), 320);
+            }
+            return;
+          }
+
           const btn = e.target.closest('[data-act-action]');
           if (!btn) return;
           const action = btn.getAttribute('data-act-action');
@@ -1485,6 +1960,34 @@
               renderTimeline();
               showToast('已刪除行程');
             });
+          }
+        });
+
+        // 今日路線卡片：點擊站點膠囊定位與切換 Google Maps 路徑模式
+        document.getElementById('day-route-chips').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-focus-stop]');
+          if (!btn) return;
+          const idx = Number(btn.getAttribute('data-focus-stop'));
+          if (!isNaN(idx)) RouteMap.focusStop(idx);
+        });
+
+        document.getElementById('route-mode-picker').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-route-mode]');
+          if (!btn) return;
+          selectedRouteMode = btn.getAttribute('data-route-mode');
+          document.querySelectorAll('.route-mode-btn').forEach(b => {
+            const active = b.getAttribute('data-route-mode') === selectedRouteMode;
+            b.classList.toggle('bg-white', active);
+            b.classList.toggle('text-theme-primary', active);
+            b.classList.toggle('font-bold', active);
+            b.classList.toggle('shadow-2xs', active);
+            b.classList.toggle('text-stone-500', !active);
+            b.classList.toggle('font-semibold', !active);
+          });
+          const day = state.days[state.activeDay] || state.days[0];
+          const gmapsBtn = document.getElementById('open-day-gmaps-btn');
+          if (day && gmapsBtn) {
+            gmapsBtn.href = RouteMap.buildDayGoogleMapsUrl(day.items || [], selectedRouteMode);
           }
         });
 
