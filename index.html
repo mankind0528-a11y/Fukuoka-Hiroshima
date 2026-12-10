@@ -10,9 +10,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <!-- Leaflet 地圖套件（免 API Key 即可顯示互動站點與路徑） -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Leaflet 地圖套件（改用穩定的 cdnjs，並內建備援載入機制） -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <style>
     :root {
       --theme-primary: #3b6978;
@@ -71,21 +71,24 @@
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
     }
 
-    /* 隱藏橫向捲軸 */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-fade-in { animation: fadeIn 0.22s ease-out; }
-
-    /* 隔離地圖圖層層級，避免蓋過底部導覽列與彈出視窗 */
+    /* 隔離地圖圖層層級並鎖定高度，避免 Tailwind Preflight 影響 Leaflet 圖磚顯示 */
     .map-container-isolated {
       position: relative;
       z-index: 1;
       isolation: isolate;
+      width: 100%;
+      height: 270px;
+      min-height: 270px;
+    }
+    .map-container-isolated .leaflet-pane img,
+    .map-container-isolated .leaflet-tile,
+    .map-container-isolated .leaflet-marker-icon,
+    .map-container-isolated .leaflet-marker-shadow {
+      max-width: none !important;
+      max-height: none !important;
     }
 
     /* 自訂編號站點標記 */
@@ -204,20 +207,36 @@
 
       <!-- 今日行程地圖與 Google Maps 完整路徑卡片 -->
       <div id="day-route-map-card" class="card-minimal rounded-2xl p-4 mb-4 space-y-3">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex items-start justify-between gap-2">
           <div>
             <h3 class="text-sm font-bold text-stone-800 flex items-center gap-1.5">
               <span>🗺️</span> 今日行程地圖與路徑
             </h3>
-            <p class="text-[11px] text-stone-400 mt-0.5">點擊站點編號可快速定位，支援一鍵開啟 Google Maps 多點路線</p>
+            <p class="text-[11px] text-stone-400 mt-0.5">點擊站點編號可快速定位，並可切換 Google 地圖預覽</p>
           </div>
           <span id="route-stop-count" class="text-[11px] font-bold bg-theme-tint text-theme-primary border border-theme px-2.5 py-0.5 rounded-full shrink-0">
             0 站
           </span>
         </div>
 
-        <!-- 互動站點與路徑地圖 -->
-        <div id="day-route-map" class="map-container-isolated w-full h-64 rounded-xl overflow-hidden border border-stone-200/80 bg-stone-100"></div>
+        <!-- 地圖檢視切換列（互動路徑圖 / Google 地圖預覽） -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="inline-flex bg-stone-100 p-0.5 rounded-xl text-[11px]" id="map-view-switcher">
+            <button type="button" data-map-view="leaflet" class="map-view-btn px-2.5 py-1 rounded-lg font-bold bg-white text-theme-primary shadow-2xs transition">🧭 互動路徑圖</button>
+            <button type="button" data-map-view="gmaps" class="map-view-btn px-2.5 py-1 rounded-lg font-semibold text-stone-500 transition">📍 Google 地圖</button>
+          </div>
+          <button type="button" id="refit-map-btn" class="text-[11px] font-semibold text-stone-500 hover:text-theme-primary bg-stone-50 border border-stone-200/80 px-2.5 py-1 rounded-lg transition active:scale-95">
+            🔄 顯示全部站點
+          </button>
+        </div>
+
+        <!-- 互動站點與路徑地圖 (Leaflet) -->
+        <div id="day-route-map" style="height: 270px;" class="map-container-isolated w-full rounded-xl overflow-hidden border border-stone-200/80 bg-stone-100"></div>
+
+        <!-- Google Maps 內嵌預覽（備援與單站實景檢視） -->
+        <div id="day-gmaps-embed-wrap" style="height: 270px;" class="hidden w-full rounded-xl overflow-hidden border border-stone-200/80 bg-stone-100">
+          <iframe id="day-gmaps-iframe" title="Google Maps 行程預覽" class="w-full h-full border-0" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
 
         <!-- 站點順序快捷膠囊 -->
         <div id="day-route-chips" class="flex flex-wrap items-center gap-1.5"></div>
@@ -422,7 +441,7 @@
         </div>
       </div>
 
-      <!-- Firebase 兩人即時雲端同步設定區 -->
+      <!-- Firebase 兩人即時雲端同步設定與診斷區 -->
       <div class="card-minimal rounded-2xl p-4 mb-4 space-y-3">
         <div class="flex items-center justify-between">
           <h3 class="text-sm font-bold text-stone-700">☁️ 兩人即時雲端同步</h3>
@@ -431,13 +450,34 @@
             <span id="settings-sync-text">連線中...</span>
           </span>
         </div>
-        <div class="bg-theme-tint border border-theme rounded-xl px-3 py-2 text-[11px] text-stone-600 flex items-center justify-between">
-          <span>已內建專屬雲端專案</span>
-          <code class="font-bold text-theme-primary">anwen-8b2fd</code>
+
+        <div class="bg-theme-tint border border-theme rounded-xl px-3 py-2 text-[11px] text-stone-600 space-y-1">
+          <div class="flex items-center justify-between">
+            <span>專屬雲端專案</span>
+            <code class="font-bold text-theme-primary">anwen-8b2fd</code>
+          </div>
+          <div class="flex items-center justify-between">
+            <span>目前同步引擎</span>
+            <span id="sync-engine-badge" class="font-bold text-stone-700">自動偵測中...</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span>最後雲端同步</span>
+            <span id="sync-last-time" class="font-semibold text-stone-500">尚未同步</span>
+          </div>
         </div>
-        <p class="text-xs text-stone-500 leading-relaxed">
-          打開網頁即自動連線至專屬雲端！兩人輸入相同的「共用行程代碼 (Trip ID)」即可即時同步；若要建立新旅程，直接輸入新代碼並切換即可。
-        </p>
+
+        <!-- 錯誤診斷提示區（連線異常時顯示明確原因） -->
+        <div id="sync-diagnostic-box" class="hidden bg-rose-50 border border-rose-200 text-rose-700 rounded-xl px-3 py-2.5 text-[11px] leading-relaxed"></div>
+
+        <!-- 資料庫引擎切換（兩台裝置建議都維持「自動偵測」或選同一種） -->
+        <div>
+          <label for="sync-engine-select" class="block text-[11px] font-bold text-stone-500 mb-1">雲端資料庫模式（建議兩台裝置維持一致）</label>
+          <select id="sync-engine-select" class="w-full text-xs font-semibold bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-stone-700 focus:outline-none">
+            <option value="auto">✨ 自動偵測（優先 Realtime DB，備援 Firestore）</option>
+            <option value="rtdb">⚡ Realtime Database（適用舊專案 default-rtdb）</option>
+            <option value="firestore">🔥 Cloud Firestore 資料庫</option>
+          </select>
+        </div>
 
         <!-- Trip ID -->
         <div>
@@ -453,7 +493,7 @@
               📋 一鍵複製行程代碼
             </button>
             <button type="button" id="force-sync-btn" class="flex-1 bg-theme-tint border border-theme text-theme-primary text-xs font-bold py-2 rounded-xl transition">
-              🔄 手動強制同步
+              🔄 手動強制上傳
             </button>
           </div>
         </div>
@@ -614,7 +654,7 @@
     </div>
   </div>
 
-  <!-- ==================== 確認對話框 Modal (取代 confirm) ==================== -->
+  <!-- ==================== 確認對話框 Modal ==================== -->
   <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl w-full max-w-xs p-5 shadow-xl space-y-4 animate-fade-in">
       <p id="confirm-message" class="text-sm font-semibold text-stone-700 text-center leading-relaxed"></p>
@@ -639,8 +679,10 @@
          ======================================================================== */
       const STORAGE_PREFIX = 'hk_trip_app_v6_';
       const TRIP_ID_KEY = 'hk_trip_id_v6';
+      const ENGINE_PREF_KEY = 'hk_sync_engine_v6';
+      const SESSION_CLIENT_ID = 'dev-' + Math.random().toString(36).slice(2, 10);
 
-      // 已內建用戶專屬 Firebase 設定，打開網頁即自動連線 Firestore
+      // 已內建用戶專屬 Firebase 設定（同時支援 Realtime Database 與 Cloud Firestore）
       const firebaseConfig = {
         apiKey: "AIzaSyADWikxpfwUIvDGwntKqu8G-16Pt456HPY",
         authDomain: "anwen-8b2fd.firebaseapp.com",
@@ -676,6 +718,44 @@
         USD: 32.5,
         KRW: 0.024
       };
+
+      // 內建廣島・宮島・尾道・倉敷常見景點座標
+      const KNOWN_PLACES = [
+        { keywords: ['廣島機場', 'hiroshima airport', 'hij'], lat: 34.4361, lng: 132.9194 },
+        { keywords: ['廣島車站', '廣島駅', 'hiroshima station', '麗ちゃん', 'rei-chan', 'ekie'], lat: 34.3977, lng: 132.4754 },
+        { keywords: ['廣島城', 'hiroshima castle'], lat: 34.4027, lng: 132.4591 },
+        { keywords: ['縮景園', 'shukkeien'], lat: 34.4000, lng: 132.4673 },
+        { keywords: ['本通', 'hondori'], lat: 34.3932, lng: 132.4573 },
+        { keywords: ['八昌', '八丁堀', '爆彈屋', 'bakudanya'], lat: 34.3936, lng: 132.4638 },
+        { keywords: ['宮島口', 'miyajimaguchi', '上野穴子飯', 'ueno'], lat: 34.3122, lng: 132.3031 },
+        { keywords: ['嚴島神社', '大鳥居', 'itsukushima'], lat: 34.2960, lng: 132.3198 },
+        { keywords: ['表參道', 'omotesando', '牡蠣屋', '紅葉堂'], lat: 34.2989, lng: 132.3216 },
+        { keywords: ['彌山', '獅子岩', 'miyajima ropeway'], lat: 34.2877, lng: 132.3271 },
+        { keywords: ['和平紀念', '原爆圓頂', 'atomic bomb dome', 'peace memorial'], lat: 34.3955, lng: 132.4536 },
+        { keywords: ['紙鶴塔', 'orizuru'], lat: 34.3956, lng: 132.4547 },
+        { keywords: ['lect'], lat: 34.3749, lng: 132.3932 },
+        { keywords: ['尾道駅', '尾道站', 'onomichi station'], lat: 34.4046, lng: 133.1932 },
+        { keywords: ['千光寺', '貓之細道', 'senkoji'], lat: 34.4106, lng: 133.1991 },
+        { keywords: ['倉敷駅', '倉敷站', 'kurashiki station'], lat: 34.6019, lng: 133.7656 },
+        { keywords: ['美觀地區', 'kurashiki bikan'], lat: 34.5963, lng: 133.7717 },
+        { keywords: ['倉敷川遊船', 'river boat', '倉敷館'], lat: 34.5955, lng: 133.7718 },
+        { keywords: ['大原美術館', 'ohara museum', '常春藤廣場'], lat: 34.5962, lng: 133.7706 },
+        { keywords: ['牛仔褲街', 'denim street', '林源十郎'], lat: 34.5945, lng: 133.7728 },
+        { keywords: ['三井', 'outlet', 'ario'], lat: 34.6042, lng: 133.7634 },
+        { keywords: ['阿智神社', 'achi shrine'], lat: 34.5982, lng: 133.7719 },
+        { keywords: ['岡山城', '後樂園', 'okayama'], lat: 34.6652, lng: 133.9361 }
+      ];
+
+      function matchKnownPlace(item) {
+        if (!item) return null;
+        const text = `${item.mapQuery || ''} ${item.title || ''} ${item.desc || ''}`.toLowerCase();
+        for (const place of KNOWN_PLACES) {
+          if (place.keywords.some(k => text.includes(k))) {
+            return { lat: place.lat, lng: place.lng };
+          }
+        }
+        return null;
+      }
 
       function getDefaultState() {
         return {
@@ -785,7 +865,7 @@
       }
 
       /* ========================================================================
-         2. 儲存與狀態管理工具
+         2. 儲存與狀態管理工具（嚴格移除 undefined 避免 Firestore 寫入被拒）
          ======================================================================== */
       function safeStorageGet(key) {
         try {
@@ -805,6 +885,16 @@
 
       function getSavedTripId() {
         return safeStorageGet(TRIP_ID_KEY) || 'hiroshima-kurashiki-2027';
+      }
+
+      function getSavedEnginePref() {
+        const pref = safeStorageGet(ENGINE_PREF_KEY);
+        return ['auto', 'rtdb', 'firestore'].includes(pref) ? pref : 'auto';
+      }
+
+      function sanitizeForCloud(obj) {
+        // 透過 JSON 序列化徹底清除所有 undefined 屬性，防止 Firestore 拋出 Unsupported field value 錯誤
+        return JSON.parse(JSON.stringify(obj));
       }
 
       function escapeHtml(str) {
@@ -842,21 +932,38 @@
           : def.expenses;
 
         const days = Array.isArray(parsed.days) && parsed.days.length > 0 ? parsed.days : def.days;
-        // 針對既有雲端/本機資料，若缺少座標或站間車程時間則自動補齊預設值（不覆蓋已修改資料）
         const defaultItemMap = {};
+        const defaultByTitle = {};
         def.days.forEach(d => {
-          d.items.forEach(it => { defaultItemMap[it.id] = it; });
+          d.items.forEach(it => {
+            defaultItemMap[it.id] = it;
+            if (it.title) defaultByTitle[it.title] = it;
+          });
         });
+
         const enrichedDays = days.map(day => ({
           ...day,
           items: Array.isArray(day.items) ? day.items.map(it => {
-            const ref = defaultItemMap[it.id];
-            return {
-              ...it,
-              lat: typeof it.lat === 'number' ? it.lat : (ref ? ref.lat : undefined),
-              lng: typeof it.lng === 'number' ? it.lng : (ref ? ref.lng : undefined),
+            const ref = defaultItemMap[it.id] || defaultByTitle[it.title];
+            const known = (!ref && (typeof it.lat !== 'number' || typeof it.lng !== 'number')) ? matchKnownPlace(it) : null;
+            const resolvedLat = typeof it.lat === 'number' ? it.lat : (ref && typeof ref.lat === 'number' ? ref.lat : (known ? known.lat : null));
+            const resolvedLng = typeof it.lng === 'number' ? it.lng : (ref && typeof ref.lng === 'number' ? ref.lng : (known ? known.lng : null));
+
+            const cleanItem = {
+              id: String(it.id || ('act-' + Date.now() + Math.random())),
+              time: String(it.time || '--:--'),
+              title: String(it.title || ''),
+              desc: String(it.desc || ''),
+              mapQuery: String(it.mapQuery || it.title || ''),
+              note: String(it.note || ''),
               transitToNext: typeof it.transitToNext === 'string' ? it.transitToNext : (ref ? (ref.transitToNext || '') : '')
             };
+            // 僅在確定有有效數字經緯度時才寫入屬性，絕不寫入 undefined
+            if (typeof resolvedLat === 'number' && typeof resolvedLng === 'number') {
+              cleanItem.lat = resolvedLat;
+              cleanItem.lng = resolvedLng;
+            }
+            return cleanItem;
           }) : []
         }));
 
@@ -900,6 +1007,7 @@
       let toastTimer = null;
       let notePushTimer = null;
       let selectedRouteMode = 'all';
+      let selectedMapView = 'leaflet';
 
       function showToast(msg) {
         const el = document.getElementById('toast');
@@ -911,7 +1019,7 @@
         toastTimer = setTimeout(() => {
           el.classList.remove('opacity-100');
           el.classList.add('opacity-0');
-        }, 2000);
+        }, 2200);
       }
 
       function copyText(text) {
@@ -930,18 +1038,49 @@
         }
       }
 
+      function formatTimeNow() {
+        const d = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+      }
+
       /* ========================================================================
-         3. Firebase Firestore 即時雲端同步模組
+         3. Firebase 雙軌即時雲端同步模組 (Realtime Database + Cloud Firestore)
          ======================================================================== */
       const CloudSync = {
-        db: null,
-        fs: null,
+        app: null,
+        enginePref: getSavedEnginePref(),
+        activeEngine: null, // 'rtdb' | 'firestore' | null
+        rtdb: null,
+        rtdbMod: null,
+        fsDb: null,
+        fsMod: null,
         unsubscribe: null,
+        connectTimeout: null,
         isReady: false,
         isApplyingRemote: false,
         pushTimer: null,
+        lastError: '',
 
-        setStatus(mode, text) {
+        formatError(err) {
+          const code = String((err && (err.code || err.message)) || err || '');
+          const lower = code.toLowerCase();
+          if (lower.includes('permission') || lower.includes('denied')) {
+            return 'Firebase 權限不足 (permission-denied)：專案安全規則可能已過期（測試模式預設 30 天到期），請至 Firebase Console → 規則 (Rules) 延長日期並發布。';
+          }
+          if (lower.includes('not-found') || lower.includes('database') && lower.includes('not found')) {
+            return '找不到對應的雲端資料庫：請確認 Firebase 後台已啟用 Realtime Database 或 Firestore Database。';
+          }
+          if (lower.includes('timeout')) {
+            return '雲端資料庫連線逾時：可能是該資料庫類型尚未在 Firebase 建立，或網路受限。';
+          }
+          if (lower.includes('undefined') || lower.includes('invalid')) {
+            return '資料格式錯誤：' + code;
+          }
+          return '雲端連線異常：' + (code || '請檢查網路連線');
+        },
+
+        setStatus(mode, text, engineLabel) {
           const dots = [
             document.getElementById('sync-status-dot'),
             document.getElementById('settings-sync-dot')
@@ -952,75 +1091,246 @@
           ];
           const colorClass = mode === 'online'
             ? 'bg-emerald-500'
-            : (mode === 'syncing' ? 'bg-amber-400 animate-pulse' : 'bg-stone-400');
+            : (mode === 'syncing' ? 'bg-amber-400 animate-pulse' : 'bg-rose-400');
 
           dots.forEach(dot => {
-            if (!dot) return;
-            dot.className = 'w-2 h-2 rounded-full ' + colorClass;
+            if (dot) dot.className = 'w-2 h-2 rounded-full ' + colorClass;
           });
           labels.forEach(lbl => {
-            if (!lbl) return;
-            lbl.textContent = text;
+            if (lbl) lbl.textContent = text;
           });
-        },
 
-        async init() {
-          this.setStatus('syncing', '連線中...');
-          try {
-            const appMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
-            const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
-            const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(firebaseConfig);
-            this.db = fsMod.getFirestore(app);
-            this.fs = fsMod;
-            this.isReady = true;
-            this.subscribe(currentTripId);
-          } catch (err) {
-            console.warn('Firebase init fallback to offline mode:', err);
-            this.isReady = false;
-            this.setStatus('offline', '離線快取模式');
+          const engineBadge = document.getElementById('sync-engine-badge');
+          if (engineBadge && engineLabel) {
+            engineBadge.textContent = engineLabel;
           }
         },
 
-        subscribe(tripId) {
-          if (!this.isReady || !this.db || !this.fs) return;
+        setLastSyncTime(prefix) {
+          const el = document.getElementById('sync-last-time');
+          if (el) el.textContent = `${prefix} ${formatTimeNow()}`;
+        },
+
+        showDiagnostic(msg) {
+          const box = document.getElementById('sync-diagnostic-box');
+          if (!box) return;
+          if (!msg) {
+            box.classList.add('hidden');
+            box.textContent = '';
+            this.lastError = '';
+          } else {
+            this.lastError = msg;
+            box.textContent = '⚠️ ' + msg;
+            box.classList.remove('hidden');
+          }
+        },
+
+        disconnect() {
+          clearTimeout(this.connectTimeout);
+          clearTimeout(this.pushTimer);
           if (this.unsubscribe) {
             try { this.unsubscribe(); } catch (e) {}
             this.unsubscribe = null;
           }
+          this.isReady = false;
+          this.activeEngine = null;
+        },
 
-          this.setStatus('syncing', '同步中...');
-          const docRef = this.fs.doc(this.db, 'trips', tripId);
+        async init() {
+          const selectEl = document.getElementById('sync-engine-select');
+          if (selectEl) selectEl.value = this.enginePref;
 
-          this.unsubscribe = this.fs.onSnapshot(
-            docRef,
-            (snap) => {
-              if (snap.exists()) {
-                const remote = snap.data();
-                if (remote && remote.payload) {
-                  this.isApplyingRemote = true;
-                  try {
-                    const prevDay = state.activeDay;
-                    const prevExpanded = state.infoExpanded;
-                    state = mergeWithDefault(remote.payload);
-                    state.activeDay = prevDay < state.days.length ? prevDay : 0;
-                    state.infoExpanded = prevExpanded;
-                    saveLocalState();
-                    renderAll();
-                  } finally {
-                    this.isApplyingRemote = false;
-                  }
-                }
-                this.setStatus('online', '雲端即時同步中');
-              } else {
-                // 雲端尚無此 Trip ID，主動上傳目前資料
-                this.pushNow();
-              }
-            },
-            (err) => {
-              console.warn('Firestore snapshot error:', err);
-              this.setStatus('offline', '離線快取模式');
+          this.setStatus('syncing', '連線中...', '初始化 Firebase...');
+          this.showDiagnostic('');
+          try {
+            const appMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+            this.app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(firebaseConfig);
+            await this.subscribe(currentTripId);
+          } catch (err) {
+            console.warn('Firebase SDK load error:', err);
+            this.setStatus('offline', '離線快取模式', '離線本機');
+            this.showDiagnostic(this.formatError(err));
+          }
+        },
+
+        applyRemotePayload(rawPayload, senderId) {
+          if (!rawPayload) return;
+          if (senderId && senderId === SESSION_CLIENT_ID) return;
+          this.isApplyingRemote = true;
+          try {
+            const prevDay = state.activeDay;
+            const prevExpanded = state.infoExpanded;
+            state = mergeWithDefault(rawPayload);
+            state.activeDay = prevDay < state.days.length ? prevDay : 0;
+            state.infoExpanded = prevExpanded;
+            saveLocalState();
+            renderAll();
+            this.setLastSyncTime('已接收雲端更新');
+          } finally {
+            this.isApplyingRemote = false;
+          }
+        },
+
+        async subscribe(tripId) {
+          this.disconnect();
+          if (!this.app) return;
+
+          if (this.enginePref === 'rtdb') {
+            await this.connectRtdb(tripId, false);
+          } else if (this.enginePref === 'firestore') {
+            await this.connectFirestore(tripId, false);
+          } else {
+            // 自動模式：因用戶設定含 default-rtdb，優先嘗試 Realtime Database，失敗自動改連 Firestore
+            await this.connectRtdb(tripId, true);
+          }
+        },
+
+        async connectRtdb(tripId, allowFallbackToFirestore) {
+          this.setStatus('syncing', '連線中...', '嘗試 Realtime DB...');
+          try {
+            if (!this.rtdbMod) {
+              this.rtdbMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js');
             }
-          );
+            if (!this.rtdb) {
+              this.rtdb = this.rtdbMod.getDatabase(this.app);
+            }
+
+            let settled = false;
+            const tripRef = this.rtdbMod.ref(this.rtdb, 'trips/' + tripId);
+
+            this.connectTimeout = setTimeout(() => {
+              if (!settled) {
+                settled = true;
+                this.disconnect();
+                if (allowFallbackToFirestore) {
+                  this.connectFirestore(tripId, false);
+                } else {
+                  this.setStatus('offline', '離線快取模式', '離線本機');
+                  this.showDiagnostic(this.formatError(new Error('timeout')));
+                }
+              }
+            }, 6000);
+
+            this.unsubscribe = this.rtdbMod.onValue(
+              tripRef,
+              (snap) => {
+                clearTimeout(this.connectTimeout);
+                settled = true;
+                this.activeEngine = 'rtdb';
+                this.isReady = true;
+                this.showDiagnostic('');
+                this.setStatus('online', '雲端即時同步中', 'Realtime Database');
+
+                if (snap.exists()) {
+                  const data = snap.val();
+                  let remotePayload = null;
+                  if (data && typeof data.payloadJson === 'string') {
+                    try { remotePayload = JSON.parse(data.payloadJson); } catch (e) {}
+                  } else if (data && data.payload) {
+                    remotePayload = data.payload;
+                  }
+                  if (remotePayload) {
+                    this.applyRemotePayload(remotePayload, data.clientId);
+                  }
+                } else {
+                  this.pushNow();
+                }
+              },
+              (err) => {
+                clearTimeout(this.connectTimeout);
+                console.warn('RTDB error:', err);
+                if (!settled && allowFallbackToFirestore) {
+                  settled = true;
+                  this.disconnect();
+                  this.connectFirestore(tripId, false);
+                } else {
+                  settled = true;
+                  this.isReady = false;
+                  this.setStatus('offline', '同步失敗', 'Realtime DB 失敗');
+                  this.showDiagnostic(this.formatError(err));
+                }
+              }
+            );
+          } catch (err) {
+            console.warn('RTDB init error:', err);
+            if (allowFallbackToFirestore) {
+              this.connectFirestore(tripId, false);
+            } else {
+              this.setStatus('offline', '同步失敗', 'Realtime DB 失敗');
+              this.showDiagnostic(this.formatError(err));
+            }
+          }
+        },
+
+        async connectFirestore(tripId, allowFallbackToRtdb) {
+          this.setStatus('syncing', '連線中...', '嘗試 Firestore...');
+          try {
+            if (!this.fsMod) {
+              this.fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+            }
+            if (!this.fsDb) {
+              this.fsDb = this.fsMod.getFirestore(this.app);
+            }
+
+            let settled = false;
+            const docRef = this.fsMod.doc(this.fsDb, 'trips', tripId);
+
+            this.connectTimeout = setTimeout(() => {
+              if (!settled) {
+                settled = true;
+                this.disconnect();
+                if (allowFallbackToRtdb) {
+                  this.connectRtdb(tripId, false);
+                } else {
+                  this.setStatus('offline', '同步失敗', 'Firestore 逾時');
+                  this.showDiagnostic('Firestore 與 Realtime DB 皆無法連線：請檢查網路，或確認 Firebase 後台是否已建立資料庫並延長安全規則期限。');
+                }
+              }
+            }, 6000);
+
+            this.unsubscribe = this.fsMod.onSnapshot(
+              docRef,
+              (snap) => {
+                clearTimeout(this.connectTimeout);
+                settled = true;
+                this.activeEngine = 'firestore';
+                this.isReady = true;
+                this.showDiagnostic('');
+                this.setStatus('online', '雲端即時同步中', 'Cloud Firestore');
+
+                if (snap.exists()) {
+                  const data = snap.data();
+                  if (data && data.payload) {
+                    this.applyRemotePayload(data.payload, data.clientId);
+                  }
+                } else if (!snap.metadata || !snap.metadata.fromCache) {
+                  this.pushNow();
+                }
+              },
+              (err) => {
+                clearTimeout(this.connectTimeout);
+                console.warn('Firestore error:', err);
+                if (!settled && allowFallbackToRtdb) {
+                  settled = true;
+                  this.disconnect();
+                  this.connectRtdb(tripId, false);
+                } else {
+                  settled = true;
+                  this.isReady = false;
+                  this.setStatus('offline', '同步失敗', 'Firestore 失敗');
+                  this.showDiagnostic(this.formatError(err));
+                }
+              }
+            );
+          } catch (err) {
+            console.warn('Firestore init error:', err);
+            if (allowFallbackToRtdb) {
+              this.connectRtdb(tripId, false);
+            } else {
+              this.setStatus('offline', '同步失敗', 'Firestore 失敗');
+              this.showDiagnostic(this.formatError(err));
+            }
+          }
         },
 
         schedulePush() {
@@ -1028,24 +1338,51 @@
           clearTimeout(this.pushTimer);
           this.pushTimer = setTimeout(() => {
             this.pushNow();
-          }, 350);
+          }, 300);
         },
 
         async pushNow() {
-          if (!this.isReady || !this.db || !this.fs) {
-            this.setStatus('offline', '離線快取模式');
-            return;
+          if (!this.isReady || !this.activeEngine) {
+            this.setStatus('offline', '離線快取模式', '未連線');
+            return false;
           }
+
+          const cleanState = sanitizeForCloud(state);
+          const now = Date.now();
+
           try {
-            const docRef = this.fs.doc(this.db, 'trips', currentTripId);
-            await this.fs.setDoc(docRef, {
-              payload: state,
-              updatedAt: Date.now()
-            }, { merge: true });
-            this.setStatus('online', '雲端即時同步中');
+            if (this.activeEngine === 'rtdb' && this.rtdb && this.rtdbMod) {
+              const tripRef = this.rtdbMod.ref(this.rtdb, 'trips/' + currentTripId);
+              await this.rtdbMod.set(tripRef, {
+                payloadJson: JSON.stringify(cleanState),
+                updatedAt: now,
+                clientId: SESSION_CLIENT_ID
+              });
+              this.showDiagnostic('');
+              this.setStatus('online', '雲端即時同步中', 'Realtime Database');
+              this.setLastSyncTime('已上傳');
+              return true;
+            }
+
+            if (this.activeEngine === 'firestore' && this.fsDb && this.fsMod) {
+              const docRef = this.fsMod.doc(this.fsDb, 'trips', currentTripId);
+              await this.fsMod.setDoc(docRef, {
+                payload: cleanState,
+                updatedAt: now,
+                clientId: SESSION_CLIENT_ID
+              });
+              this.showDiagnostic('');
+              this.setStatus('online', '雲端即時同步中', 'Cloud Firestore');
+              this.setLastSyncTime('已上傳');
+              return true;
+            }
+            return false;
           } catch (err) {
-            console.warn('Firestore write error:', err);
-            this.setStatus('offline', '離線快取模式');
+            console.warn('Cloud write error:', err);
+            const msg = this.formatError(err);
+            this.showDiagnostic(msg);
+            this.setStatus('offline', '寫入失敗', this.activeEngine === 'rtdb' ? 'Realtime DB 寫入失敗' : 'Firestore 寫入失敗');
+            return false;
           }
         }
       };
@@ -1058,7 +1395,7 @@
       /* ========================================================================
          4. 畫面渲染邏輯
          ======================================================================== */
-      function applyTheme() {
+      function applyTheme(shouldRefreshMap) {
         document.body.setAttribute('data-theme', state.theme || 'setouchi');
         document.querySelectorAll('.theme-btn').forEach(btn => {
           const isSelected = btn.getAttribute('data-theme-choice') === state.theme;
@@ -1066,8 +1403,7 @@
           btn.classList.toggle('ring-stone-700', isSelected);
           btn.classList.toggle('bg-theme-tint', isSelected);
         });
-        // 主題色更新時同步重繪地圖路徑顏色
-        if (typeof RouteMap !== 'undefined' && state && state.days) {
+        if (shouldRefreshMap && typeof RouteMap !== 'undefined' && state && state.days) {
           RouteMap.render(state.days[state.activeDay] || state.days[0]);
         }
       }
@@ -1101,7 +1437,6 @@
         bodyEl.classList.toggle('hidden', !state.infoExpanded);
         chevEl.style.transform = state.infoExpanded ? 'rotate(0deg)' : 'rotate(-90deg)';
 
-        // 同步風格設定頁的表單欄位（避免覆蓋正在輸入中的欄位）
         const syncInput = (id, val) => {
           const input = document.getElementById(id);
           if (input && document.activeElement !== input) {
@@ -1177,7 +1512,6 @@
         document.getElementById('payer-wife-twd').textContent = `NT$ ${Math.round(payerTotals['老婆付']).toLocaleString()}`;
         document.getElementById('payer-total-twd').textContent = `NT$ ${Math.round(payerTotals['總共']).toLocaleString()}`;
 
-        // 付款人比例條
         const payerBar = document.getElementById('payer-bar');
         if (totalTwd > 0) {
           const pColors = { '老公付': '#3b6978', '老婆付': '#e07a5f', '總共': '#81b29a' };
@@ -1189,7 +1523,6 @@
           payerBar.innerHTML = '';
         }
 
-        // 分類比例條與圖例
         const expBar = document.getElementById('expense-bar');
         const expLegend = document.getElementById('expense-legend');
         if (totalTwd > 0) {
@@ -1305,6 +1638,13 @@
       const RouteMap = {
         map: null,
         layerGroup: null,
+        tileLayer: null,
+        tileErrorCount: 0,
+        tileFallbackUsed: false,
+        lastBounds: null,
+        resizeObserver: null,
+        loadingFallbackLib: false,
+        activeStopIdx: 0,
         markersByIdx: {},
         geocodeCache: {},
         geocodeInFlight: new Set(),
@@ -1314,7 +1654,103 @@
           return (val && val.trim()) ? val.trim() : '#3b6978';
         },
 
-        // 計算兩點直線距離並推估預設車程（用於使用者自訂新景點尚未填車程時）
+        ensureLeafletLoaded() {
+          if (typeof window.L !== 'undefined' || this.loadingFallbackLib) return;
+          this.loadingFallbackLib = true;
+
+          const css = document.createElement('link');
+          css.rel = 'stylesheet';
+          css.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
+          document.head.appendChild(css);
+
+          const script = document.createElement('script');
+          script.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';
+          script.onload = () => {
+            this.loadingFallbackLib = false;
+            const day = state.days[state.activeDay] || state.days[0];
+            this.render(day);
+          };
+          script.onerror = () => {
+            this.loadingFallbackLib = false;
+            this.setViewMode('gmaps', true);
+          };
+          document.head.appendChild(script);
+        },
+
+        setViewMode(mode, silent) {
+          selectedMapView = mode === 'gmaps' ? 'gmaps' : 'leaflet';
+          const mapEl = document.getElementById('day-route-map');
+          const gmapsWrap = document.getElementById('day-gmaps-embed-wrap');
+          const refitBtn = document.getElementById('refit-map-btn');
+
+          document.querySelectorAll('.map-view-btn').forEach(btn => {
+            const active = btn.getAttribute('data-map-view') === selectedMapView;
+            btn.classList.toggle('bg-white', active);
+            btn.classList.toggle('text-theme-primary', active);
+            btn.classList.toggle('font-bold', active);
+            btn.classList.toggle('shadow-2xs', active);
+            btn.classList.toggle('text-stone-500', !active);
+            btn.classList.toggle('font-semibold', !active);
+          });
+
+          if (mapEl && gmapsWrap) {
+            mapEl.classList.toggle('hidden', selectedMapView !== 'leaflet');
+            gmapsWrap.classList.toggle('hidden', selectedMapView !== 'gmaps');
+          }
+          if (refitBtn) {
+            refitBtn.classList.toggle('hidden', selectedMapView !== 'leaflet');
+          }
+
+          const day = state.days[state.activeDay] || state.days[0];
+          if (selectedMapView === 'gmaps') {
+            this.updateGoogleEmbed(day, this.activeStopIdx);
+          } else {
+            this.render(day);
+            this.invalidate(true);
+          }
+          if (!silent) {
+            showToast(selectedMapView === 'gmaps' ? '已切換為 Google 地圖預覽' : '已切換為互動路徑圖');
+          }
+        },
+
+        updateGoogleEmbed(day, stopIdx) {
+          const iframe = document.getElementById('day-gmaps-iframe');
+          if (!iframe) return;
+          const items = (day && Array.isArray(day.items)) ? day.items : [];
+          const target = items[stopIdx] || items[0];
+          const query = target ? (target.mapQuery || target.title) : '廣島市';
+          const embedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(query)}&hl=zh-TW&z=13&output=embed`;
+          if (iframe.getAttribute('data-last-url') !== embedUrl) {
+            iframe.setAttribute('data-last-url', embedUrl);
+            iframe.src = embedUrl;
+          }
+        },
+
+        attachTileLayer(useOsmFallback) {
+          if (!this.map) return;
+          if (this.tileLayer) {
+            try { this.map.removeLayer(this.tileLayer); } catch (e) {}
+            this.tileLayer = null;
+          }
+          this.tileErrorCount = 0;
+
+          const tileUrl = useOsmFallback
+            ? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+            : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png';
+          const opts = useOsmFallback
+            ? { maxZoom: 19, attribution: '&copy; OpenStreetMap' }
+            : { maxZoom: 19, subdomains: 'abcd', attribution: '&copy; OpenStreetMap &copy; CARTO' };
+
+          this.tileLayer = L.tileLayer(tileUrl, opts).addTo(this.map);
+          this.tileLayer.on('tileerror', () => {
+            this.tileErrorCount += 1;
+            if (!this.tileFallbackUsed && this.tileErrorCount >= 3) {
+              this.tileFallbackUsed = true;
+              this.attachTileLayer(true);
+            }
+          });
+        },
+
         estimateTransit(a, b) {
           if (!a || !b || typeof a.lat !== 'number' || typeof a.lng !== 'number' || typeof b.lat !== 'number' || typeof b.lng !== 'number') {
             return '';
@@ -1333,7 +1769,6 @@
           return `🚃 車程 · 約 ${mins} 分鐘`;
         },
 
-        // 組合今日完整多站點 Google Maps 路徑網址
         buildDayGoogleMapsUrl(items, mode) {
           const stops = items.map(it => (it.mapQuery || it.title || '').trim()).filter(Boolean);
           if (!stops.length) return 'https://www.google.com/maps';
@@ -1348,16 +1783,23 @@
             if (middle) url += `&waypoints=${middle}`;
             return url;
           }
-          // 「全部站點」模式：使用多點路徑網址，讓 Google Maps 一次標出所有站點與串連路線
           return `https://www.google.com/maps/dir/${stops.map(s => encodeURIComponent(s)).join('/')}`;
         },
 
-        // 針對使用者手動新增、尚無經緯度的景點自動進行地理編碼定位
         async geocodeMissingItems(day) {
           if (!day || !Array.isArray(day.items)) return;
           let updated = false;
           for (const item of day.items) {
             if (typeof item.lat === 'number' && typeof item.lng === 'number') continue;
+
+            const known = matchKnownPlace(item);
+            if (known) {
+              item.lat = known.lat;
+              item.lng = known.lng;
+              updated = true;
+              continue;
+            }
+
             const query = (item.mapQuery || item.title || '').trim();
             if (!query) continue;
 
@@ -1399,21 +1841,36 @@
           }
         },
 
-        invalidate() {
-          if (this.map) {
-            setTimeout(() => {
-              try { this.map.invalidateSize(); } catch (e) {}
-            }, 120);
-          }
+        invalidate(refit) {
+          if (!this.map) return;
+          const run = () => {
+            try {
+              this.map.invalidateSize(true);
+              if (refit && this.lastBounds) {
+                this.map.fitBounds(this.lastBounds, { padding: [32, 32], maxZoom: 15 });
+              }
+            } catch (e) {}
+          };
+          requestAnimationFrame(run);
+          setTimeout(run, 180);
+          setTimeout(run, 500);
         },
 
         focusStop(idx) {
+          this.activeStopIdx = idx;
+          const day = state.days[state.activeDay] || state.days[0];
+          if (selectedMapView === 'gmaps') {
+            this.updateGoogleEmbed(day, idx);
+            return;
+          }
           const marker = this.markersByIdx[idx];
           if (marker && this.map) {
             this.map.flyTo(marker.getLatLng(), Math.max(this.map.getZoom(), 14), { duration: 0.45 });
             marker.openPopup();
           } else {
-            showToast('此站點尚無地圖座標，請點下方開啟 Google Maps');
+            showToast('正在以 Google 地圖顯示此站點');
+            this.setViewMode('gmaps', true);
+            this.updateGoogleEmbed(day, idx);
           }
         },
 
@@ -1426,9 +1883,9 @@
           if (!cardEl || !mapEl) return;
 
           const items = (day && Array.isArray(day.items)) ? day.items : [];
+          this.activeStopIdx = 0;
           countEl.textContent = `${items.length} 站`;
 
-          // 更新 Google Maps 完整路線連結
           gmapsBtn.href = this.buildDayGoogleMapsUrl(items, selectedRouteMode);
           if (!items.length) {
             gmapsBtn.classList.add('opacity-50', 'pointer-events-none');
@@ -1436,7 +1893,6 @@
             gmapsBtn.classList.remove('opacity-50', 'pointer-events-none');
           }
 
-          // 渲染站點順序膠囊
           if (!items.length) {
             chipsEl.innerHTML = '<span class="text-[11px] text-stone-400">新增行程後即會自動繪製今日路徑圖</span>';
           } else {
@@ -1450,41 +1906,60 @@
             `).join('');
           }
 
-          // 離線或 Leaflet 未載入時顯示友善提示
-          if (typeof window.L === 'undefined') {
-            mapEl.innerHTML = `
-              <div class="w-full h-full flex flex-col items-center justify-center p-4 text-center text-xs text-stone-500 gap-1">
-                <span class="text-xl">🗺️</span>
-                <span>地圖元件載入中或目前為離線模式</span>
-                <span class="text-[11px] text-stone-400">仍可點擊下方按鈕直接開啟 Google Maps 路線</span>
-              </div>
-            `;
+          if (selectedMapView === 'gmaps') {
+            this.updateGoogleEmbed(day, 0);
             return;
           }
 
-          // 初始化 Leaflet 地圖
+          if (typeof window.L === 'undefined') {
+            mapEl.innerHTML = `
+              <div class="w-full h-full flex flex-col items-center justify-center p-4 text-center text-xs text-stone-500 gap-1.5">
+                <span class="text-xl">🗺️</span>
+                <span>正在載入互動地圖...</span>
+                <span class="text-[11px] text-stone-400">若網路較慢，可先點上方「📍 Google 地圖」預覽</span>
+              </div>
+            `;
+            this.ensureLeafletLoaded();
+            return;
+          }
+
           if (!this.map) {
+            mapEl.innerHTML = '';
             this.map = L.map(mapEl, {
               zoomControl: true,
               scrollWheelZoom: false
             }).setView([34.3963, 132.4596], 11);
 
-            L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-              maxZoom: 19,
-              attribution: '&copy; OpenStreetMap &copy; CARTO'
-            }).addTo(this.map);
-
+            this.attachTileLayer(this.tileFallbackUsed);
             this.layerGroup = L.layerGroup().addTo(this.map);
+
+            if (typeof ResizeObserver !== 'undefined') {
+              this.resizeObserver = new ResizeObserver(() => {
+                if (this.map && mapEl.offsetWidth > 0 && mapEl.offsetHeight > 0) {
+                  this.map.invalidateSize(false);
+                }
+              });
+              this.resizeObserver.observe(mapEl);
+            }
           }
 
           this.layerGroup.clearLayers();
           this.markersByIdx = {};
+          this.lastBounds = null;
 
           const coords = [];
           const themeColor = this.getThemeColor();
 
           items.forEach((item, idx) => {
-            if (typeof item.lat !== 'number' || typeof item.lng !== 'number') return;
+            if (typeof item.lat !== 'number' || typeof item.lng !== 'number') {
+              const known = matchKnownPlace(item);
+              if (known) {
+                item.lat = known.lat;
+                item.lng = known.lng;
+              } else {
+                return;
+              }
+            }
             const latlng = [item.lat, item.lng];
             coords.push(latlng);
 
@@ -1508,33 +1983,29 @@
             this.markersByIdx[idx] = marker;
           });
 
-          // 繪製站點串連路徑線
           if (coords.length >= 2) {
             L.polyline(coords, {
               color: themeColor,
               weight: 3.5,
-              opacity: 0.82,
+              opacity: 0.85,
               dashArray: '7, 7'
             }).addTo(this.layerGroup);
           }
 
-          // 自動調整地圖視野包含今日所有站點
           if (coords.length >= 2) {
-            const bounds = L.latLngBounds(coords);
-            this.map.fitBounds(bounds, { padding: [32, 32], maxZoom: 15 });
+            this.lastBounds = L.latLngBounds(coords);
+            this.map.fitBounds(this.lastBounds, { padding: [32, 32], maxZoom: 15 });
           } else if (coords.length === 1) {
             this.map.setView(coords[0], 14);
           } else {
             this.map.setView([34.3963, 132.4596], 10);
           }
 
-          this.invalidate();
-          // 背景自動幫手動新增且無座標的站點補查定位
+          this.invalidate(true);
           this.geocodeMissingItems(day);
         }
       };
 
-      // 自動依筆記內容調整多行輸入框高度，確保所有文字與換行都能一次完整顯示
       function autoResizeTextarea(el) {
         if (!el) return;
         el.style.height = 'auto';
@@ -1567,7 +2038,6 @@
           const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.mapQuery || item.title)}`;
           const nextItem = day.items[idx + 1];
 
-          // 站點間的車程時間連接條
           let connectorHtml = '';
           if (nextItem) {
             const transitText = item.transitToNext || RouteMap.estimateTransit(item, nextItem);
@@ -1637,7 +2107,6 @@
           `;
         }).join('');
 
-        // 撐開所有筆記區塊並同步繪製今日行程地圖與路徑
         autoResizeAllNotes();
         requestAnimationFrame(autoResizeAllNotes);
         RouteMap.render(day);
@@ -1656,7 +2125,7 @@
         });
         if (tabName === 'itinerary') {
           autoResizeAllNotes();
-          RouteMap.invalidate();
+          RouteMap.invalidate(true);
         }
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -1775,7 +2244,7 @@
           renderTripMeta();
         });
 
-        // 切換天數（支援手機觸控滑動、滑鼠拖曳、滾輪橫向捲動與左右箭頭）
+        // 切換天數（左右箭頭、滑鼠拖曳、滾輪與手機觸控）
         const dayPillsEl = document.getElementById('day-pills');
         const scrollLeftBtn = document.getElementById('day-scroll-left');
         const scrollRightBtn = document.getElementById('day-scroll-right');
@@ -1871,7 +2340,6 @@
             const target = day.items.find(item => item.id === id);
             if (target) {
               const nextQuery = mapQuery || title;
-              // 若更改了地點關鍵字，清除舊座標讓地圖自動重新定位
               if (target.mapQuery !== nextQuery) {
                 delete target.lat;
                 delete target.lng;
@@ -1926,7 +2394,7 @@
           showToast('已更新站間車程時間');
         });
 
-        // 行程卡片操作事件委派（上移／下移／編輯／刪除／站間車程／地圖定位）
+        // 行程卡片操作事件委派
         const timelineEl = document.getElementById('timeline-list');
         timelineEl.addEventListener('click', (e) => {
           const transitBtn = e.target.closest('[data-edit-transit-idx]');
@@ -1969,7 +2437,7 @@
             if (target) openActivityModal(target);
           } else if (action === 'delete') {
             const id = btn.getAttribute('data-id');
-            openConfirm('確定要刪除這個行程項目嗎？', () => {
+            openConfirm('確定要刪除這個行程嗎？', () => {
               day.items = day.items.filter(item => item.id !== id);
               saveState();
               renderTimeline();
@@ -1978,7 +2446,20 @@
           }
         });
 
-        // 今日路線卡片：點擊站點膠囊定位與切換 Google Maps 路徑模式
+        // 地圖卡片互動
+        document.getElementById('map-view-switcher').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-map-view]');
+          if (!btn) return;
+          RouteMap.setViewMode(btn.getAttribute('data-map-view'), false);
+        });
+
+        document.getElementById('refit-map-btn').addEventListener('click', () => {
+          const day = state.days[state.activeDay] || state.days[0];
+          RouteMap.render(day);
+          RouteMap.invalidate(true);
+          showToast('已重新定位今日所有站點');
+        });
+
         document.getElementById('day-route-chips').addEventListener('click', (e) => {
           const btn = e.target.closest('[data-focus-stop]');
           if (!btn) return;
@@ -2005,7 +2486,8 @@
             gmapsBtn.href = RouteMap.buildDayGoogleMapsUrl(day.items || [], selectedRouteMode);
           }
         });
-        // 行程即時筆記輸入（自動撐高、存檔並同步）
+
+        // 行程即時筆記輸入
         timelineEl.addEventListener('input', (e) => {
           const input = e.target.closest('.act-note-input');
           if (!input) return;
@@ -2020,7 +2502,7 @@
             clearTimeout(notePushTimer);
             notePushTimer = setTimeout(() => {
               CloudSync.schedulePush();
-            }, 500);
+            }, 450);
           }
         });
 
@@ -2153,9 +2635,18 @@
           const btn = e.target.closest('[data-theme-choice]');
           if (!btn) return;
           state.theme = btn.getAttribute('data-theme-choice');
-          applyTheme();
+          applyTheme(true);
           saveState();
           showToast('已切換主題風格');
+        });
+
+        // 切換雲端資料庫引擎
+        document.getElementById('sync-engine-select').addEventListener('change', (e) => {
+          const nextEngine = e.target.value;
+          CloudSync.enginePref = nextEngine;
+          safeStorageSet(ENGINE_PREF_KEY, nextEngine);
+          CloudSync.subscribe(currentTripId);
+          showToast('正在重新連線雲端...');
         });
 
         // 切換共用行程代碼 (Trip ID)
@@ -2174,10 +2665,14 @@
           showToast('已切換 Trip ID：' + currentTripId);
         });
 
-        // 手動強制同步
+        // 手動強制上傳同步
         document.getElementById('force-sync-btn').addEventListener('click', async () => {
-          await CloudSync.pushNow();
-          showToast(CloudSync.isReady ? '已同步至雲端' : '目前為離線快取模式');
+          const ok = await CloudSync.pushNow();
+          if (ok) {
+            showToast('✅ 已成功上傳至雲端');
+          } else {
+            showToast('❌ 同步失敗，請查看下方紅字原因');
+          }
         });
 
         // 儲存旅程基本資訊、航班與旅宿
@@ -2270,7 +2765,14 @@
       function boot() {
         renderAll();
         bindEvents();
-        window.addEventListener('resize', autoResizeAllNotes);
+        window.addEventListener('resize', () => {
+          autoResizeAllNotes();
+          RouteMap.invalidate(false);
+        });
+        window.addEventListener('load', () => {
+          autoResizeAllNotes();
+          RouteMap.invalidate(true);
+        });
         CloudSync.init();
       }
 
