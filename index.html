@@ -101,12 +101,12 @@
         <!-- 雲端同步狀態膠囊 -->
         <div class="mt-3 inline-flex items-center gap-2 bg-white border border-stone-200/90 rounded-full px-3.5 py-1.5 shadow-sm text-[11px]">
           <span class="flex items-center gap-1.5 font-semibold text-stone-600">
-            <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-stone-400"></span>
-            <span id="sync-status-text">離線快取模式</span>
+            <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <span id="sync-status-text">連線中...</span>
           </span>
           <span class="text-stone-300">|</span>
           <button type="button" data-action="copy-trip-id" class="text-theme-primary font-bold hover:underline flex items-center gap-1">
-            <span>代碼:</span>
+            <span>Trip ID:</span>
             <span id="header-trip-id">fukuoka-hiroshima-2026</span>
             <span>📋</span>
           </button>
@@ -147,55 +147,39 @@
       </div>
 
       <!-- Day 1 ~ Day 5 切換標籤 -->
-      <div id="day-pills" class="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-3"></div>
-
-      <!-- 當日標題與新增按鈕 -->
-      <div class="flex items-center justify-between mb-3 px-1">
-        <div>
-          <h2 id="current-day-title" class="text-sm font-bold text-stone-800"></h2>
-          <p id="current-day-count" class="text-[11px] text-stone-400"></p>
-        </div>
-        <button type="button" data-action="open-add-activity" class="bg-theme-primary text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-sm active:scale-95 transition">
-          ＋ 新增行程
-        </button>
-      </div>
-
-      <!-- 行程時間軸卡片列表 -->
-      <div id="timeline-list" class="space-y-3 pb-4"></div>
-    </section>
-
-    <!-- ==================== TAB 2: 匯率記帳 (EXPENSES) ==================== -->
-    <section id="tab-expenses" class="tab-section hidden px-4 pt-5 animate-fade-in">
-      <header class="text-center mb-4">
-        <p class="text-[11px] font-semibold tracking-[0.18em] text-stone-400 uppercase mb-1">CURRENCY & BUDGET</p>
-        <h2 class="text-xl font-bold text-stone-800">匯率換算與旅遊記帳</h2>
-      </header>
-
-      <!-- 即時日圓 <-> 台幣雙向換算器 -->
+      <!-- 即時多幣別雙向換算器 -->
       <div class="card-minimal rounded-2xl p-4 mb-4">
         <div class="flex items-center justify-between mb-3">
-          <span class="text-xs font-bold text-stone-700">💱 即時匯率換算</span>
+          <span class="text-xs font-bold text-stone-700">💱 即時多幣別換算</span>
           <div class="flex items-center gap-1.5 text-xs">
             <span class="text-stone-400">1 JPY =</span>
             <input type="number" step="0.0001" id="custom-rate-input" class="w-20 text-right font-bold text-theme-primary bg-theme-tint border border-theme rounded-lg px-2 py-1 focus:outline-none" />
             <span class="text-stone-500 font-semibold">TWD</span>
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-2 gap-2.5">
           <div class="bg-stone-50 rounded-xl p-2.5 border border-stone-200/70">
             <label for="calc-jpy" class="block text-[10px] font-bold text-stone-400 mb-1">🇯🇵 日圓 (JPY)</label>
-            <input type="number" id="calc-jpy" placeholder="1000" class="w-full bg-transparent text-base font-bold text-stone-800 focus:outline-none" />
+            <input type="number" id="calc-jpy" placeholder="1000" class="w-full bg-transparent text-sm font-bold text-stone-800 focus:outline-none" />
           </div>
           <div class="bg-stone-50 rounded-xl p-2.5 border border-stone-200/70">
             <label for="calc-twd" class="block text-[10px] font-bold text-stone-400 mb-1">🇹🇼 台幣 (TWD)</label>
-            <input type="number" id="calc-twd" placeholder="215" class="w-full bg-transparent text-base font-bold text-theme-primary focus:outline-none" />
+            <input type="number" id="calc-twd" placeholder="215" class="w-full bg-transparent text-sm font-bold text-theme-primary focus:outline-none" />
+          </div>
+          <div class="bg-stone-50 rounded-xl p-2.5 border border-stone-200/70">
+            <label for="calc-usd" class="block text-[10px] font-bold text-stone-400 mb-1">🇺🇸 美金 (USD ≈32.5)</label>
+            <input type="number" id="calc-usd" placeholder="10" class="w-full bg-transparent text-sm font-bold text-stone-700 focus:outline-none" />
+          </div>
+          <div class="bg-stone-50 rounded-xl p-2.5 border border-stone-200/70">
+            <label for="calc-krw" class="block text-[10px] font-bold text-stone-400 mb-1">🇰🇷 韓元 (KRW ≈0.024)</label>
+            <input type="number" id="calc-krw" placeholder="10000" class="w-full bg-transparent text-sm font-bold text-stone-700 focus:outline-none" />
           </div>
         </div>
       </div>
 
-      <!-- 總支出與分類統計條 -->
-      <div class="card-minimal rounded-2xl p-4 mb-4">
-        <div class="flex items-end justify-between mb-3">
+      <!-- 總支出、分帳統計與分類佔比條 -->
+      <div class="card-minimal rounded-2xl p-4 mb-4 space-y-3">
+        <div class="flex items-end justify-between">
           <div>
             <p class="text-[11px] font-semibold text-stone-400">目前總支出 (約合台幣)</p>
             <p id="total-twd" class="text-2xl font-bold text-stone-800">NT$ 0</p>
@@ -205,10 +189,23 @@
             <p id="total-jpy" class="text-sm font-bold text-theme-primary">¥ 0</p>
           </div>
         </div>
-        <!-- 統計條 -->
-        <div id="expense-bar" class="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden flex mb-2.5"></div>
-        <!-- 圖例 -->
-        <div id="expense-legend" class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-stone-500"></div>
+
+        <!-- 老公付 / 老婆付 / 共同 分帳統計 -->
+        <div class="pt-2 border-t border-stone-100">
+          <div class="flex items-center justify-between text-[11px] font-semibold text-stone-600 mb-1.5">
+            <span>👨 老公付: <strong id="payer-husband-twd">NT$ 0</strong></span>
+            <span>👩 老婆付: <strong id="payer-wife-twd">NT$ 0</strong></span>
+            <span>👫 共同: <strong id="payer-shared-twd">NT$ 0</strong></span>
+          </div>
+          <div id="payer-bar" class="w-full h-2 bg-stone-100 rounded-full overflow-hidden flex"></div>
+        </div>
+
+        <!-- 分類佔比條 -->
+        <div class="pt-2 border-t border-stone-100">
+          <p class="text-[11px] font-semibold text-stone-400 mb-1.5">消費分類佔比</p>
+          <div id="expense-bar" class="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden flex mb-2"></div>
+          <div id="expense-legend" class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-stone-500"></div>
+        </div>
       </div>
 
       <!-- 新增記帳表單 -->
@@ -220,15 +217,18 @@
             <option value="餐飲">🍜 餐飲</option>
             <option value="交通">🚄 交通</option>
             <option value="購物">🛍️ 購物</option>
+            <option value="門票">🎟️ 門票</option>
             <option value="住宿">🏨 住宿</option>
-            <option value="其他">📌 其他</option>
           </select>
         </div>
         <div class="grid grid-cols-3 gap-2">
           <input type="number" id="exp-amount" placeholder="輸入金額" class="col-span-2 text-sm bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:border-stone-400" />
-          <button type="button" id="exp-currency-toggle" class="text-xs font-bold bg-theme-tint text-theme-primary rounded-xl px-2 py-2 border border-theme active:scale-95 transition">
-            日圓 (JPY)
-          </button>
+          <select id="exp-currency" class="text-xs font-bold bg-theme-tint text-theme-primary rounded-xl px-2 py-2 border border-theme focus:outline-none">
+            <option value="JPY">🇯🇵 日圓 JPY</option>
+            <option value="TWD">🇹🇼 台幣 TWD</option>
+            <option value="USD">🇺🇸 美金 USD</option>
+            <option value="KRW">🇰🇷 韓元 KRW</option>
+          </select>
         </div>
         <div class="flex gap-2">
           <select id="exp-payer" class="text-xs font-semibold bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2 text-stone-700 focus:outline-none shrink-0">
@@ -270,15 +270,24 @@
       </div>
 
       <!-- 新增清單項目 -->
-      <div class="flex gap-2 mb-4">
-        <input type="text" id="new-check-item" placeholder="新增行前必備項目..." class="flex-1 text-sm bg-white border border-stone-200 rounded-xl px-3.5 py-2.5 shadow-sm focus:outline-none focus:border-stone-400" />
-        <button type="button" id="add-check-btn" class="bg-theme-primary text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm active:scale-95 transition shrink-0">
-          ＋ 新增
-        </button>
+      <div class="card-minimal rounded-2xl p-3 mb-4 space-y-2">
+        <div class="flex gap-2">
+          <select id="new-check-category" class="text-xs font-semibold bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2 text-stone-700 focus:outline-none shrink-0">
+            <option value="重要證件與交通票券">🛂 證件票券</option>
+            <option value="衣物與個人用品">👕 衣物用品</option>
+            <option value="電子設備與網路">🔌 電子網路</option>
+            <option value="藥品與隨身小物">💊 藥品小物</option>
+            <option value="出國前確認事項">📋 確認事項</option>
+          </select>
+          <input type="text" id="new-check-item" placeholder="新增行前必備項目..." class="flex-1 min-w-0 text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:border-stone-400" />
+          <button type="button" id="add-check-btn" class="bg-theme-primary text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm active:scale-95 transition shrink-0">
+            ＋
+          </button>
+        </div>
       </div>
 
-      <!-- 清單項目列表 -->
-      <div id="checklist-container" class="space-y-2 pb-4"></div>
+      <!-- 5 大分類清單列表 -->
+      <div id="checklist-container" class="space-y-3 pb-4"></div>
     </section>
 
     <!-- ==================== TAB 4: 風格設定 (SETTINGS) ==================== -->
@@ -316,12 +325,16 @@
         <div class="flex items-center justify-between">
           <h3 class="text-sm font-bold text-stone-700">☁️ 兩人即時雲端同步</h3>
           <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-600">
-            <span id="settings-sync-dot" class="w-2 h-2 rounded-full bg-stone-400"></span>
-            <span id="settings-sync-text">離線快取模式</span>
+            <span id="settings-sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <span id="settings-sync-text">連線中...</span>
           </span>
         </div>
+        <div class="bg-theme-tint border border-theme rounded-xl px-3 py-2 text-[11px] text-stone-600 flex items-center justify-between">
+          <span>已內建專屬雲端專案</span>
+          <code class="font-bold text-theme-primary">anwen-8b2fd</code>
+        </div>
         <p class="text-xs text-stone-500 leading-relaxed">
-          兩人輸入相同的「共用行程代碼 (Trip ID)」即可即時同步行程、筆記、記帳與清單。
+          打開網頁即自動連線至專屬雲端！兩人輸入相同的「共用行程代碼 (Trip ID)」即可即時同步；若要建立新旅程（如沖繩2027），直接輸入新代碼並切換即可。
         </p>
 
         <!-- Trip ID -->
@@ -333,71 +346,14 @@
               切換
             </button>
           </div>
-          <div class="flex items-center justify-between mt-1.5 text-[11px] text-stone-400">
-            <span class="truncate pr-2">裝置 ID: <code id="settings-user-id">--</code></span>
-            <button type="button" data-action="copy-trip-id" class="text-theme-primary font-semibold hover:underline shrink-0">📋 一鍵複製代碼</button>
+          <div class="flex items-center justify-between gap-2 mt-2.5">
+            <button type="button" data-action="copy-trip-id" class="flex-1 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold py-2 rounded-xl transition">
+              📋 一鍵複製行程代碼
+            </button>
+            <button type="button" id="force-sync-btn" class="flex-1 bg-theme-tint border border-theme text-theme-primary text-xs font-bold py-2 rounded-xl transition">
+              🔄 手動強制同步
+            </button>
           </div>
-        </div>
-
-        <!-- 自訂 Firebase Config (可直接在介面貼上 JSON) -->
-        <details class="pt-2 border-t border-stone-100">
-          <summary class="text-xs font-bold text-stone-600 cursor-pointer select-none">🔧 貼上自訂 Firebase 設定 (選填)</summary>
-          <div class="mt-2 space-y-2">
-            <p class="text-[11px] text-stone-400 leading-relaxed">
-              若自行部署網頁，可將 Firebase 的 JSON 設定貼在下方並點擊「儲存並連線」（留空則使用系統預設或離線模式）。
-            </p>
-            <textarea id="custom-firebase-json" rows="4" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}' class="w-full text-[11px] font-mono bg-stone-50 border border-stone-200 rounded-xl p-2.5 focus:outline-none focus:border-stone-400"></textarea>
-            <div class="flex gap-2">
-              <button type="button" id="save-firebase-config-btn" class="flex-1 bg-theme-primary text-white text-xs font-bold py-2 rounded-xl active:scale-95 transition">
-                儲存並重新連線
-              </button>
-              <button type="button" id="clear-firebase-config-btn" class="px-3 bg-stone-100 text-stone-600 text-xs font-bold py-2 rounded-xl active:scale-95 transition">
-                清除
-              </button>
-            </div>
-          </div>
-        </details>
-      </div>
-
-      <!-- 旅程基本資訊、航班與旅宿編輯 -->
-      <div class="card-minimal rounded-2xl p-4 mb-4 space-y-3">
-        <h3 class="text-sm font-bold text-stone-700">📝 編輯旅程、航班與旅宿</h3>
-        <div class="space-y-2">
-          <div>
-            <label class="block text-[11px] font-semibold text-stone-500 mb-1">旅程標題</label>
-            <input type="text" id="set-title" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-stone-500 mb-1">旅遊日期</label>
-            <input type="text" id="set-dates" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-[11px] font-semibold text-stone-500 mb-1">去程日期</label>
-              <input type="text" id="set-out-date" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-stone-500 mb-1">去程航班</label>
-              <input type="text" id="set-out-info" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
-            </div>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-[11px] font-semibold text-stone-500 mb-1">回程日期</label>
-              <input type="text" id="set-in-date" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-stone-500 mb-1">回程航班</label>
-              <input type="text" id="set-in-info" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
-            </div>
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-stone-500 mb-1">下榻旅宿 (每行一間)</label>
-            <textarea id="set-hotels" rows="3" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none"></textarea>
-          </div>
-          <button type="button" id="save-trip-meta-btn" class="w-full bg-theme-primary text-white text-xs font-bold py-2.5 rounded-xl shadow-sm active:scale-95 transition">
-            儲存旅程資訊
-          </button>
         </div>
       </div>
 
@@ -500,31 +456,45 @@
       'use strict';
 
       /* ========================================================================
-         1. 預設資料與常數設定
+         1. 預設資料與專屬 Firebase 設定 (anwen-8b2fd)
          ======================================================================== */
-      const STORAGE_PREFIX = 'fh_trip_app_v3_';
-      const TRIP_ID_KEY = 'fh_trip_id_v3';
-      const CUSTOM_FB_KEY = 'fh_custom_firebase_v3';
+      const STORAGE_PREFIX = 'fh_trip_app_v4_';
+      const TRIP_ID_KEY = 'fh_trip_id_v4';
 
-      /**
-       * 若要自行部署 HTML，可直接在此填入你的 Firebase 設定，
-       * 或在網頁的「風格設定 → 貼上自訂 Firebase 設定」中填入。
-       */
-      const CUSTOM_FIREBASE_CONFIG = {
-        apiKey: '',
-        authDomain: '',
-        projectId: '',
-        storageBucket: '',
-        messagingSenderId: '',
-        appId: ''
+      // 已內建用戶專屬 Firebase 設定，打開網頁即自動連線 Firestore
+      const firebaseConfig = {
+        apiKey: "AIzaSyADWikxpfwUIvDGwntKqu8G-16Pt456HPY",
+        authDomain: "anwen-8b2fd.firebaseapp.com",
+        databaseURL: "https://anwen-8b2fd-default-rtdb.firebaseio.com",
+        projectId: "anwen-8b2fd",
+        storageBucket: "anwen-8b2fd.firebasestorage.app",
+        messagingSenderId: "860211037286",
+        appId: "1:860211037286:web:66f8bededa108bbf6499a7",
+        measurementId: "G-PX01JB4GDF"
       };
 
       const CATEGORY_COLORS = {
         '餐飲': '#e07a5f',
         '交通': '#3b6978',
         '購物': '#d4a373',
-        '住宿': '#6b705c',
-        '其他': '#9ca3af'
+        '門票': '#81b29a',
+        '住宿': '#6b705c'
+      };
+
+      const CHECKLIST_CATEGORIES = [
+        '重要證件與交通票券',
+        '衣物與個人用品',
+        '電子設備與網路',
+        '藥品與隨身小物',
+        '出國前確認事項'
+      ];
+
+      // 預設對台幣基準匯率
+      const CURRENCY_TO_TWD = {
+        JPY: 0.215,
+        TWD: 1,
+        USD: 32.5,
+        KRW: 0.024
       };
 
       function getDefaultState() {
@@ -537,9 +507,9 @@
             subtitle: 'FUKUOKA & HIROSHIMA TRIP',
             dates: '2026.10.10 - 10.14',
             outDate: '10/10 (六)',
-            outInfo: '星宇航空 JX840 14:45 → 18:00',
+            outInfo: '長榮航空 BR106 08:10 → 11:15',
             inDate: '10/14 (三)',
-            inInfo: '星宇航空 JX841 19:10 → 20:35',
+            inInfo: '長榮航空 BR105 12:15 → 13:40',
             hotels: [
               '博多都飯店 (Miyako Hotel Hakata) · 博多駅筑紫口直結',
               '廣島格蘭比亞大酒店 (Hotel Granvia Hiroshima) · 廣島駅新幹線口直結'
@@ -548,86 +518,84 @@
           days: [
             {
               label: 'D1 (10/10)',
-              title: 'Day 1 · 博多散策與運河城',
+              title: 'Day 1 · 福岡博多散策與屋台美食',
               items: [
-                { id: 'd1-1', time: '18:00', title: '抵達福岡機場 (FUK)', desc: '搭乘地下鐵空港線 5 分鐘直達博多車站', mapQuery: 'Fukuoka Airport', note: '領取 JR Pass 與確認 ICOCA 餘額' },
-                { id: 'd1-2', time: '19:30', title: '博多運河城 (Canal City)', desc: '購物、夜間水舞秀與拉麵競技場', mapQuery: 'Canal City Hakata', note: '每整點有音樂噴泉水舞' },
-                { id: 'd1-3', time: '21:00', title: '博多一雙拉麵 / 中洲屋台', desc: '品嚐濃厚豚骨泡系拉麵與屋台宵夜', mapQuery: 'Hakata Issou', note: '排隊名店，建議避開尖峰時段' }
+                { id: 'd1-1', time: '11:15', title: '抵達福岡機場 (FUK)', desc: '搭乘地下鐵空港線 5 分鐘直達博多車站・福岡市博多區下臼井778-1', mapQuery: 'Fukuoka Airport', note: '領取 JR Pass 與確認 ICOCA / Suica 餘額' },
+                { id: 'd1-2', time: '14:30', title: '櫛田神社 & 川端通商店街', desc: '博多總鎮守參拜、欣賞豪華裝飾山笠・福岡市博多區上川端町1-41', mapQuery: 'Kushida Shrine Fukuoka', note: '商店街內可吃紅豆湯圓與明太子飯糰' },
+                { id: 'd1-3', time: '18:30', title: '博多一雙拉麵 / 中洲屋台', desc: '品嚐濃厚豚骨泡系拉麵與那珂川畔屋台體驗・福岡市博多區博多駅東3-1-6', mapQuery: 'Hakata Issou', note: '排隊名店，建議避開用餐尖峰時段' }
               ]
             },
             {
               label: 'D2 (10/11)',
               title: 'Day 2 · 山陽新幹線赴廣島與和平公園',
               items: [
-                { id: 'd2-1', time: '09:00', title: '博多駅 → 廣島駅 (山陽新幹線)', desc: '搭乘 Nozomi / Sakura 約 65 分鐘抵達廣島', mapQuery: 'Hiroshima Station', note: '行李先寄放廣島格蘭比亞飯店' },
-                { id: 'd2-2', time: '11:00', title: '原爆圓頂館 & 和平紀念公園', desc: '世界文化遺產，漫步元安川畔與資料館', mapQuery: 'Atomic Bomb Dome Hiroshima', note: '可搭乘路面電車至原爆圓頂前站' },
-                { id: 'd2-3', time: '14:30', title: '廣島紙鶴塔 (Orizuru Tower)', desc: '高空木造觀景台俯瞰廣島市景、體驗摺紙鶴', mapQuery: 'Orizuru Tower Hiroshima', note: '頂樓咖啡廳風景極佳' },
-                { id: 'd2-4', time: '18:30', title: '廣島燒村 (Okonomimura)', desc: '品嚐正宗廣島燒與肥美烤廣島牡蠣', mapQuery: 'Okonomimura Hiroshima', note: '推薦 2F 或 3F 鐵板吧台座位' }
+                { id: 'd2-1', time: '09:00', title: '博多駅 → 廣島駅 (山陽新幹線)', desc: '搭乘 Nozomi / Sakura 約 65 分鐘抵達廣島・廣島市南區松原町1-2', mapQuery: 'Hiroshima Station', note: '行李先寄放廣島格蘭比亞飯店' },
+                { id: 'd2-2', time: '11:00', title: '原爆圓頂館 & 和平紀念公園', desc: '世界文化遺產，漫步元安川畔與資料館・廣島市中區大手町1-10', mapQuery: 'Atomic Bomb Dome Hiroshima', note: '可搭乘廣島路面電車至原爆圓頂前站' },
+                { id: 'd2-3', time: '14:30', title: '廣島紙鶴塔 (Orizuru Tower)', desc: '高空木造觀景台俯瞰廣島市景與體驗摺紙鶴・廣島市中區大手町1-2-1', mapQuery: 'Orizuru Tower Hiroshima', note: '頂樓咖啡廳風景極佳，可眺望原爆圓頂' },
+                { id: 'd2-4', time: '18:30', title: '廣島燒村 (Okonomimura)', desc: '品嚐正宗層層堆疊廣島燒與肥美烤廣島牡蠣・廣島市中區新天地5-13', mapQuery: 'Okonomimura Hiroshima', note: '推薦 2F 或 3F 鐵板吧台座位' }
               ]
             },
             {
               label: 'D3 (10/12)',
-              title: 'Day 3 · 宮島嚴島神社一日遊',
+              title: 'Day 3 · 宮島嚴島神社與彌山纜車',
               items: [
-                { id: 'd3-1', time: '09:00', title: '宮島口搭乘 JR 渡輪', desc: '10 分鐘航程欣賞海上大鳥居遠景', mapQuery: 'Miyajimaguchi Ferry Terminal', note: '上船站右側甲板拍鳥居最美' },
-                { id: 'd3-2', time: '10:00', title: '嚴島神社 & 海上大鳥居', desc: '日本三景之一，視潮汐時間走近大鳥居', mapQuery: 'Itsukushima Shrine', note: '出發前確認當日滿潮與乾潮時間' },
-                { id: 'd3-3', time: '12:30', title: '表參道商店街美食', desc: '必吃炸紅葉饅頭、烤牡蠣、星鰻飯 (穴子飯)', mapQuery: 'Miyajima Omotesando Shopping Street', note: '上野穴子飯建議提前抽號碼牌' },
-                { id: 'd3-4', time: '15:00', title: '紅葉谷公園 / 彌山纜車', desc: '俯瞰瀨戶內海多島美絕景', mapQuery: 'Miyajima Ropeway', note: '傍晚搭渡輪返回廣島市區' }
+                { id: 'd3-1', time: '09:00', title: '宮島口搭乘 JR 渡輪', desc: '10 分鐘航程欣賞海上大鳥居遠景・廣島縣廿日市市宮島口1-11-5', mapQuery: 'Miyajimaguchi Ferry Terminal', note: '上船站右側甲板拍海上鳥居最美' },
+                { id: 'd3-2', time: '10:00', title: '嚴島神社 & 海上大鳥居', desc: '日本三景之一，視潮汐時間走近大鳥居・廣島縣廿日市市宮島町1-1', mapQuery: 'Itsukushima Shrine', note: '出發前確認當日滿潮與乾潮時間' },
+                { id: 'd3-3', time: '12:30', title: '宮島表參道商店街美食', desc: '必吃炸紅葉饅頭、現烤牡蠣、星鰻飯 (穴子飯)・廣島縣廿日市市宮島町', mapQuery: 'Miyajima Omotesando Shopping Street', note: '上野穴子飯建議提前抽號碼牌' },
+                { id: 'd3-4', time: '14:30', title: '紅葉谷公園 & 彌山纜車', desc: '搭乘兩段式纜車俯瞰瀨戶內海多島美絕景・廣島縣廿日市市宮島町紅葉谷公園', mapQuery: 'Miyajima Ropeway', note: '傍晚搭渡輪返回廣島市區' }
               ]
             },
             {
               label: 'D4 (10/13)',
               title: 'Day 4 · 返回福岡與太宰府天滿宮',
               items: [
-                { id: 'd4-1', time: '09:30', title: '廣島駅 → 博多駅 (山陽新幹線)', desc: '返回福岡，飯店寄放行李後前往太宰府', mapQuery: 'Hakata Station', note: '可買廣島紅葉饅頭當伴手禮' },
-                { id: 'd4-2', time: '11:30', title: '太宰府天滿宮 & 表參道', desc: '參拜學問之神、品嚐現烤梅枝餅', mapQuery: 'Dazaifu Tenmangu', note: '必拍隈研吾設計星巴克概念店' },
-                { id: 'd4-3', time: '16:30', title: '天神地下街 & 藥妝採買', desc: '歐風石磚地下街、Parco 與大丸百貨逛街', mapQuery: 'Tenjin Underground Mall', note: '記得帶護照辦理現場免稅' },
-                { id: 'd4-4', time: '19:30', title: '博多牛腸鍋 (もつ鍋) 晚餐', desc: '享受道地福岡味噌牛腸鍋與明太子玉子燒', mapQuery: 'Hakata Motsunabe Yamanaka', note: '建議提前線上訂位' }
+                { id: 'd4-1', time: '09:30', title: '廣島駅 → 博多駅 (山陽新幹線)', desc: '返回福岡，飯店寄放行李後前往太宰府・福岡市博多區博多駅中央街1-1', mapQuery: 'Hakata Station', note: '可在廣島駅買紅葉饅頭與檸檬蛋糕伴手禮' },
+                { id: 'd4-2', time: '11:30', title: '太宰府天滿宮 & 表參道', desc: '參拜學問之神、品嚐現烤梅枝餅・福岡縣太宰府市宰府4-7-1', mapQuery: 'Dazaifu Tenmangu', note: '必拍隈研吾設計星巴克木造概念店' },
+                { id: 'd4-3', time: '14:00', title: '九州國立博物館', desc: '流線型玻璃帷幕建築與九州亞洲文化展・福岡縣太宰府市石坂4-7-2', mapQuery: 'Kyushu National Museum', note: '可從太宰府天滿宮經彩虹隧道步行直達' },
+                { id: 'd4-4', time: '19:00', title: '博多牛腸鍋 (もつ鍋) 晚餐', desc: '享受道地福岡味噌牛腸鍋與明太子玉子燒・福岡市博多區博多駅南1-8-31', mapQuery: 'Hakata Motsunabe Yamanaka', note: '建議提前線上訂位' }
               ]
             },
             {
               label: 'D5 (10/14)',
-              title: 'Day 5 · LaLaport 1:1 鋼彈與返程',
+              title: 'Day 5 · 博多運河城 / LaLaport 鋼彈與返程',
               items: [
-                { id: 'd5-1', time: '10:30', title: 'LaLaport 福岡 1:1 實物大鋼彈', desc: '打卡 RX-93ff ν鋼彈立像與最後補貨', mapQuery: 'LaLaport Fukuoka', note: '整點有鋼彈聲光演出' },
-                { id: 'd5-2', time: '14:30', title: '博多駅伴手禮採買', desc: '努努雞、明太子法國麵包、博多通りもん', mapQuery: 'Hakata Station Ming', note: '明太子若需冷藏記得買保冷袋' },
-                { id: 'd5-3', time: '16:45', title: '前往福岡機場辦理登機', desc: '逛國際線免稅店，準備搭乘 JX841 返台', mapQuery: 'Fukuoka Airport International Terminal', note: '提早 2 小時抵達機場' }
+                { id: 'd5-1', time: '09:30', title: '博多運河城 & LaLaport 1:1 鋼彈', desc: '打卡 RX-93ff ν鋼彈實物大立像與最後補貨・福岡市博多區那珂6-23-1', mapQuery: 'LaLaport Fukuoka', note: '整點有鋼彈聲光演出，藥妝免稅一次買齊' },
+                { id: 'd5-2', time: '11:00', title: '前往福岡機場國際線辦理登機', desc: '逛免稅店採買努努雞、博多通りもん，準備搭乘 BR105 返台', mapQuery: 'Fukuoka Airport International Terminal', note: '最晚起飛前 2 小時抵達機場' }
               ]
             }
           ],
           rate: 0.215,
           expenses: [
-            { id: 'e1', name: '博多一雙拉麵晚餐', category: '餐飲', payer: '老公付', amount: 2400, isForeign: true, note: '現金付款' },
-            { id: 'e2', name: '山陽新幹線 (博多-廣島)', category: '交通', payer: '共同', amount: 18500, isForeign: true, note: 'JR Pass 指定席' },
-            { id: 'e3', name: '廣島燒村 + 烤牡蠣', category: '餐飲', payer: '老婆付', amount: 3600, isForeign: true, note: '刷卡' }
+            { id: 'e1', name: '博多一雙拉麵晚餐', category: '餐飲', payer: '老公付', amount: 2400, currency: 'JPY', note: '現金付款' },
+            { id: 'e2', name: '山陽新幹線 (博多-廣島來回)', category: '交通', payer: '共同', amount: 18500, currency: 'JPY', note: 'JR Pass 指定席' },
+            { id: 'e3', name: '廣島燒村 + 烤牡蠣大餐', category: '餐飲', payer: '老婆付', amount: 3600, currency: 'JPY', note: '刷卡' }
           ],
           checklist: [
-            { id: 'c1', text: '護照正本 (確認效期大於 6 個月)', done: true },
-            { id: 'c2', text: 'Visit Japan Web 線上填寫並截圖 QR Code', done: false },
-            { id: 'c3', text: '山陽新幹線 / JR Pass 憑證與劃位確認', done: false },
-            { id: 'c4', text: '查詢宮島嚴島神社當日滿潮 / 乾潮時間', done: false },
-            { id: 'c5', text: '日本 eSIM / 實體網卡安裝測試', done: false },
-            { id: 'c6', text: '西瓜卡 (Suica) / ICOCA 綁定 Apple Pay 儲值', done: true },
-            { id: 'c7', text: '日幣現金與海外高回饋信用卡', done: false },
-            { id: 'c8', text: '機票電子憑證與飯店訂房確認單', done: true },
-            { id: 'c9', text: '旅平險與不便險投保', done: false },
-            { id: 'c10', text: '行動電源、充電線與多孔充電器', done: false },
-            { id: 'c11', text: '常備藥品 (腸胃藥、止痛藥、暈船藥)', done: false },
-            { id: 'c12', text: '好走的運動鞋 (宮島與太宰府步行多)', done: false },
-            { id: 'c13', text: '摺疊傘與輕便防風外套 (海邊風大)', done: false },
-            { id: 'c14', text: '個人保養品、隱形眼鏡與盥洗用品', done: false },
-            { id: 'c15', text: '摺疊購物袋與行李秤', done: false },
-            { id: 'c16', text: 'Google Maps 離線地圖下載 (福岡・廣島)', done: false }
+            { id: 'c1', category: '重要證件與交通票券', text: '護照正本 (確認效期大於 6 個月)', done: true },
+            { id: 'c2', category: '重要證件與交通票券', text: 'Visit Japan Web 線上填寫並截圖 QR Code', done: false },
+            { id: 'c3', category: '重要證件與交通票券', text: 'JR Pass / 山陽新幹線車票與劃位確認', done: false },
+            { id: 'c4', category: '重要證件與交通票券', text: '西瓜卡 (Suica) / ICOCA 綁定 Apple Pay 儲值', done: true },
+            { id: 'c5', category: '衣物與個人用品', text: '好走的運動鞋 (宮島與太宰府步行多)', done: false },
+            { id: 'c6', category: '衣物與個人用品', text: '輕便防風外套與摺疊傘 (瀨戶內海海邊風大)', done: false },
+            { id: 'c7', category: '衣物與個人用品', text: '個人保養品、隱形眼鏡與盥洗用品', done: false },
+            { id: 'c8', category: '電子設備與網路', text: '日本 eSIM / 實體網卡安裝測試', done: false },
+            { id: 'c9', category: '電子設備與網路', text: '行動電源、充電線與多孔充電器', done: false },
+            { id: 'c10', category: '電子設備與網路', text: 'Google Maps 離線地圖下載 (福岡・廣島)', done: false },
+            { id: 'c11', category: '藥品與隨身小物', text: '常備藥品 (腸胃藥、止痛藥、宮島渡輪暈船藥)', done: false },
+            { id: 'c12', category: '藥品與隨身小物', text: '摺疊購物袋與隨身行李秤', done: false },
+            { id: 'c13', category: '藥品與隨身小物', text: '日幣現金、零錢包與海外高回饋信用卡', done: false },
+            { id: 'c14', category: '出國前確認事項', text: '查詢宮島嚴島神社當日滿潮 / 乾潮時間', done: false },
+            { id: 'c15', category: '出國前確認事項', text: '機票電子憑證與飯店訂房確認單備份', done: true },
+            { id: 'c16', category: '出國前確認事項', text: '旅平險與班機不便險投保完成', done: false }
           ]
         };
       }
 
       /* ========================================================================
-         2. 狀態管理與安全儲存 (支援無 localStorage 環境防呆)
+         2. 狀態管理與安全儲存
          ======================================================================== */
       let currentTripId = getInitialTripId();
       let state = loadState();
-      let expenseInputIsForeign = true;
       let confirmCallback = null;
       let toastTimer = null;
 
@@ -636,9 +604,6 @@
       }
       function safeStorageSet(key, val) {
         try { window.localStorage.setItem(key, val); } catch (e) {}
-      }
-      function safeStorageRemove(key) {
-        try { window.localStorage.removeItem(key); } catch (e) {}
       }
 
       function getInitialTripId() {
@@ -660,8 +625,7 @@
         try {
           const raw = safeStorageGet(STORAGE_PREFIX + currentTripId);
           if (!raw) return getDefaultState();
-          const parsed = JSON.parse(raw);
-          return mergeWithDefault(parsed);
+          return mergeWithDefault(JSON.parse(raw));
         } catch (e) {
           return getDefaultState();
         }
@@ -670,13 +634,26 @@
       function mergeWithDefault(parsed) {
         const def = getDefaultState();
         if (!parsed || typeof parsed !== 'object') return def;
+        const expenses = Array.isArray(parsed.expenses)
+          ? parsed.expenses.map(e => ({
+              ...e,
+              currency: e.currency || (e.isForeign === false ? 'TWD' : 'JPY'),
+              payer: e.payer || '共同'
+            }))
+          : def.expenses;
+        const checklist = Array.isArray(parsed.checklist)
+          ? parsed.checklist.map(c => ({
+              ...c,
+              category: c.category || '出國前確認事項'
+            }))
+          : def.checklist;
         return {
           ...def,
           ...parsed,
           meta: { ...def.meta, ...(parsed.meta || {}) },
           days: Array.isArray(parsed.days) && parsed.days.length ? parsed.days : def.days,
-          expenses: Array.isArray(parsed.expenses) ? parsed.expenses : def.expenses,
-          checklist: Array.isArray(parsed.checklist) ? parsed.checklist : def.checklist
+          expenses,
+          checklist
         };
       }
 
@@ -706,7 +683,7 @@
         toastTimer = setTimeout(() => {
           el.classList.remove('opacity-100');
           el.classList.add('opacity-0');
-        }, 2000);
+        }, 2200);
       }
 
       function openConfirm(message, onOk) {
@@ -734,23 +711,21 @@
           ta.select();
           document.execCommand('copy');
           document.body.removeChild(ta);
-          showToast('已複製行程代碼：' + currentTripId);
+          showToast('已複製共用行程代碼：' + currentTripId);
         } catch (e) {
-          showToast('請手動複製代碼：' + currentTripId);
+          showToast('共用行程代碼：' + currentTripId);
         }
       }
 
       /* ========================================================================
-         3. Firebase Firestore 即時雲端同步模組 (動態載入，離線絕不報錯)
+         3. Firebase Firestore 即時雲端同步模組 (SDK v10.12.2 / 集合: trips)
          ======================================================================== */
       const CloudSync = (() => {
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'fukuoka-hiroshima-trip-app';
-        const clientId = 'c_' + Math.random().toString(36).slice(2, 10);
+        const clientId = 'dev_' + Math.random().toString(36).slice(2, 10);
         let db = null;
-        let currentUser = null;
+        let firestoreMod = null;
         let unsubscribe = null;
         let pushTimer = null;
-        let firestoreMod = null;
 
         function setStatus(status, text) {
           const dots = {
@@ -767,133 +742,100 @@
             const el = document.getElementById(id);
             if (el) el.textContent = text;
           });
-          const uidEl = document.getElementById('settings-user-id');
-          if (uidEl && currentUser) uidEl.textContent = currentUser.uid;
-        }
-
-        function resolveConfig() {
-          // 1. 優先讀取使用者在設定介面貼上的自訂設定
-          const savedCustom = safeStorageGet(CUSTOM_FB_KEY);
-          if (savedCustom) {
-            try {
-              const parsed = JSON.parse(savedCustom);
-              if (parsed && parsed.apiKey && parsed.projectId) return parsed;
-            } catch (e) {}
-          }
-          // 2. 其次讀取環境內建 __firebase_config
-          if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-            try {
-              const parsed = typeof __firebase_config === 'string'
-                ? JSON.parse(__firebase_config)
-                : __firebase_config;
-              if (parsed && parsed.apiKey && parsed.projectId) return parsed;
-            } catch (e) {}
-          }
-          // 3. 最後讀取程式碼內 CUSTOM_FIREBASE_CONFIG
-          if (CUSTOM_FIREBASE_CONFIG.apiKey && CUSTOM_FIREBASE_CONFIG.projectId) {
-            return CUSTOM_FIREBASE_CONFIG;
-          }
-          return null;
         }
 
         async function pushImmediate(stateObj) {
-          if (!db || !currentUser || !firestoreMod) return;
+          if (!db || !firestoreMod) return;
           try {
             setStatus('syncing', '同步中...');
-            const docRef = firestoreMod.doc(db, 'artifacts', appId, 'public', 'data', 'trips', currentTripId);
+            const docRef = firestoreMod.doc(db, 'trips', currentTripId);
             await firestoreMod.setDoc(docRef, {
-              data: stateObj,
+              ...stateObj,
               updatedBy: clientId,
               updatedAt: Date.now()
             });
-            setStatus('online', '雲端即時同步中');
-          } catch (e) {
-            console.warn('Firestore 寫入失敗，改用離線快取:', e);
-            setStatus('offline', '離線快取模式');
+            setStatus('online', '已自動連線至專屬雲端 anwen-8b2fd');
+          } catch (err) {
+            console.warn('Firestore 寫入失敗，改用離線快取:', err);
+            setStatus('offline', '離線快取');
           }
         }
 
         function subscribeTrip() {
-          if (!db || !currentUser || !firestoreMod) return;
+          if (!db || !firestoreMod) return;
           if (unsubscribe) {
             try { unsubscribe(); } catch (e) {}
             unsubscribe = null;
           }
-          setStatus('syncing', '同步中...');
+          setStatus('syncing', '連線中...');
           try {
-            const docRef = firestoreMod.doc(db, 'artifacts', appId, 'public', 'data', 'trips', currentTripId);
+            const docRef = firestoreMod.doc(db, 'trips', currentTripId);
             unsubscribe = firestoreMod.onSnapshot(
               docRef,
               (snap) => {
                 if (snap.exists()) {
-                  const payload = snap.data();
-                  if (payload && payload.data && payload.updatedBy !== clientId) {
-                    state = mergeWithDefault(payload.data);
+                  const remoteData = snap.data();
+                  if (remoteData && remoteData.updatedBy !== clientId) {
+                    state = mergeWithDefault(remoteData);
                     saveState(true);
                     renderAll();
                   }
-                  setStatus('online', '雲端即時同步中');
+                  setStatus('online', '已自動連線至專屬雲端 anwen-8b2fd');
                 } else {
+                  // 若雲端尚無此文件，自動將預設行程寫入初始化
                   pushImmediate(state);
                 }
               },
               (err) => {
-                console.warn('Firestore 監聽中斷，切換離線模式:', err);
-                setStatus('offline', '離線快取模式');
+                console.warn('Firestore 監聽中斷，切換離線快取:', err);
+                setStatus('offline', '離線快取');
               }
             );
-          } catch (e) {
-            setStatus('offline', '離線快取模式');
+          } catch (err) {
+            console.warn('訂閱 Firestore 失敗:', err);
+            setStatus('offline', '離線快取');
           }
         }
 
         return {
           async init() {
-            const config = resolveConfig();
-            if (!config) {
-              setStatus('offline', '離線快取模式');
-              return;
-            }
             try {
               setStatus('syncing', '連線中...');
-              const [appMod, authMod, fsMod] = await Promise.all([
-                import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
-                import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
-                import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
+              const [appMod, fsMod] = await Promise.all([
+                import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
+                import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js')
               ]);
               firestoreMod = fsMod;
               const existingApps = appMod.getApps();
-              const app = existingApps.length ? existingApps[0] : appMod.initializeApp(config);
-              const auth = authMod.getAuth(app);
+              const app = existingApps.length ? existingApps[0] : appMod.initializeApp(firebaseConfig);
               db = fsMod.getFirestore(app);
-
-              if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                await authMod.signInWithCustomToken(auth, __initial_auth_token);
-              } else {
-                await authMod.signInAnonymously(auth);
-              }
-
-              currentUser = auth.currentUser;
-              if (!currentUser) {
-                setStatus('offline', '離線快取模式');
-                return;
-              }
               subscribeTrip();
             } catch (err) {
-              console.warn('Firebase 初始化略過，使用離線模式:', err);
-              setStatus('offline', '離線快取模式');
+              console.warn('Firebase 初始化失敗，切換離線快取:', err);
+              setStatus('offline', '離線快取');
             }
           },
 
           pushState(stateObj) {
-            if (!db || !currentUser) return;
+            if (!db) return;
             clearTimeout(pushTimer);
-            pushTimer = setTimeout(() => pushImmediate(stateObj), 400);
+            pushTimer = setTimeout(() => pushImmediate(stateObj), 350);
+          },
+
+          forcePush() {
+            if (!db) {
+              this.init();
+              return;
+            }
+            pushImmediate(state);
+            showToast('已強制同步最新資料至雲端');
           },
 
           switchTrip() {
-            if (db && currentUser) {
+            if (db) {
               subscribeTrip();
+            } else {
+              this.init();
             }
           }
         };
@@ -941,7 +883,6 @@
         state.activeDay = dayIdx;
         const currentDay = state.days[dayIdx];
 
-        // Day Pills
         const pillsEl = document.getElementById('day-pills');
         pillsEl.innerHTML = state.days.map((d, i) => `
           <button type="button" data-action="select-day" data-day="${i}"
@@ -957,12 +898,14 @@
         document.getElementById('current-day-title').textContent = currentDay.title;
         document.getElementById('current-day-count').textContent = `共 ${currentDay.items.length} 個行程`;
 
-        // Timeline Cards
         const listEl = document.getElementById('timeline-list');
         if (!currentDay.items.length) {
           listEl.innerHTML = `
-            <div class="card-minimal rounded-2xl p-8 text-center text-xs text-stone-400">
-              這一天還沒有安排行程，點擊右上角「＋ 新增行程」開始規劃吧！
+            <div class="card-minimal rounded-2xl p-8 text-center text-xs text-stone-400 space-y-3">
+              <p>這一天還沒有安排行程</p>
+              <button type="button" data-action="open-add-activity" class="bg-theme-primary text-white text-xs font-semibold px-4 py-2 rounded-xl">
+                ＋ 新增此日行程
+              </button>
             </div>`;
           return;
         }
@@ -989,18 +932,33 @@
               <div class="flex items-center gap-2 pt-0.5">
                 <a href="${mapUrl}" target="_blank" rel="noopener noreferrer"
                   class="inline-flex items-center gap-1 text-[11px] font-bold text-theme-primary bg-theme-tint border border-theme px-3 py-1.5 rounded-full hover:opacity-90 transition">
-                  📍 Google Maps 導航
+                  📍 導航 Maps
                 </a>
               </div>
 
               <div class="pt-1">
                 <input type="text" data-note-id="${escapeHtml(item.id)}" value="${escapeHtml(item.note || '')}"
-                  placeholder="📝 點擊新增即時筆記或預約代號..."
+                  placeholder="📝 行程筆記 / 預約網址..."
                   class="act-note-input w-full text-xs bg-stone-50 border border-stone-200/80 rounded-xl px-3 py-2 text-stone-600 focus:outline-none focus:border-stone-400 focus:bg-white transition" />
               </div>
             </div>
           `;
-        }).join('');
+        }).join('') + `
+          <button type="button" data-action="open-add-activity" class="w-full py-3 rounded-2xl border border-dashed border-stone-300 text-xs font-bold text-stone-500 hover:bg-white hover:text-theme-primary transition">
+            ＋ 新增此日行程
+          </button>
+        `;
+      }
+
+      function amountToTwd(amount, currency, jpyRate) {
+        if (currency === 'JPY') return amount * jpyRate;
+        if (currency === 'TWD') return amount;
+        return amount * (CURRENCY_TO_TWD[currency] || 1);
+      }
+
+      function formatCurrencyLabel(amount, currency) {
+        const sym = { JPY: '¥', TWD: 'NT$', USD: 'US$', KRW: '₩' }[currency] || currency;
+        return `${sym} ${Number(amount).toLocaleString()}`;
       }
 
       function renderExpenses() {
@@ -1011,12 +969,16 @@
         }
 
         const catTotals = {};
+        const payerTotals = { '老公付': 0, '老婆付': 0, '共同': 0 };
         let totalTwd = 0;
 
         state.expenses.forEach(item => {
-          const twd = item.isForeign ? item.amount * rate : item.amount;
+          const curr = item.currency || 'JPY';
+          const twd = amountToTwd(item.amount, curr, rate);
           totalTwd += twd;
           catTotals[item.category] = (catTotals[item.category] || 0) + twd;
+          const p = payerTotals.hasOwnProperty(item.payer) ? item.payer : '共同';
+          payerTotals[p] += twd;
         });
 
         const totalJpy = rate > 0 ? Math.round(totalTwd / rate) : 0;
@@ -1024,7 +986,26 @@
         document.getElementById('total-jpy').textContent = `¥ ${totalJpy.toLocaleString()}`;
         document.getElementById('expense-count').textContent = `${state.expenses.length} 筆`;
 
-        // 分類統計條
+        // 老公付 / 老婆付 / 共同 分帳統計條
+        document.getElementById('payer-husband-twd').textContent = `NT$ ${Math.round(payerTotals['老公付']).toLocaleString()}`;
+        document.getElementById('payer-wife-twd').textContent = `NT$ ${Math.round(payerTotals['老婆付']).toLocaleString()}`;
+        document.getElementById('payer-shared-twd').textContent = `NT$ ${Math.round(payerTotals['共同']).toLocaleString()}`;
+
+        const payerBarEl = document.getElementById('payer-bar');
+        if (totalTwd > 0) {
+          const hPct = (payerTotals['老公付'] / totalTwd) * 100;
+          const wPct = (payerTotals['老婆付'] / totalTwd) * 100;
+          const sPct = (payerTotals['共同'] / totalTwd) * 100;
+          payerBarEl.innerHTML = `
+            <div style="width:${hPct}%;background:#3b6978" title="老公付"></div>
+            <div style="width:${wPct}%;background:#e07a5f" title="老婆付"></div>
+            <div style="width:${sPct}%;background:#a8a29e" title="共同"></div>
+          `;
+        } else {
+          payerBarEl.innerHTML = '';
+        }
+
+        // 分類佔比條
         const barEl = document.getElementById('expense-bar');
         const legendEl = document.getElementById('expense-legend');
         if (totalTwd > 0) {
@@ -1049,7 +1030,8 @@
           return;
         }
         listEl.innerHTML = state.expenses.map(item => {
-          const twdVal = Math.round(item.isForeign ? item.amount * rate : item.amount);
+          const curr = item.currency || 'JPY';
+          const twdVal = Math.round(amountToTwd(item.amount, curr, rate));
           return `
             <div class="card-minimal rounded-2xl p-3.5 flex items-center justify-between gap-2">
               <div class="min-w-0">
@@ -1064,7 +1046,7 @@
               <div class="flex items-center gap-2.5 shrink-0">
                 <div class="text-right">
                   <div class="text-sm font-bold text-stone-800">NT$ ${twdVal.toLocaleString()}</div>
-                  ${item.isForeign ? `<div class="text-[11px] text-stone-400">¥ ${Number(item.amount).toLocaleString()}</div>` : ''}
+                  ${curr !== 'TWD' ? `<div class="text-[11px] text-stone-400">${formatCurrencyLabel(item.amount, curr)}</div>` : ''}
                 </div>
                 <button type="button" data-action="delete-exp" data-id="${escapeHtml(item.id)}" class="text-stone-300 hover:text-rose-500 text-xs p-1">✕</button>
               </div>
@@ -1082,18 +1064,41 @@
         document.getElementById('checklist-progress-bar').style.width = `${pct}%`;
 
         const container = document.getElementById('checklist-container');
-        container.innerHTML = state.checklist.map(item => `
-          <div class="card-minimal rounded-2xl px-3.5 py-3 flex items-center justify-between gap-2">
-            <label class="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
-              <input type="checkbox" data-check-id="${escapeHtml(item.id)}" ${item.done ? 'checked' : ''}
-                class="check-item-box w-4 h-4 rounded accent-stone-700 shrink-0" />
-              <span class="text-xs font-medium leading-snug ${item.done ? 'line-through text-stone-400' : 'text-stone-700'}">
-                ${escapeHtml(item.text)}
-              </span>
-            </label>
-            <button type="button" data-action="delete-check" data-id="${escapeHtml(item.id)}" class="text-stone-300 hover:text-rose-500 text-xs p-1 shrink-0">✕</button>
-          </div>
-        `).join('');
+        const grouped = {};
+        CHECKLIST_CATEGORIES.forEach(cat => { grouped[cat] = []; });
+
+        state.checklist.forEach(item => {
+          const cat = grouped[item.category] ? item.category : '出國前確認事項';
+          grouped[cat].push(item);
+        });
+
+        container.innerHTML = CHECKLIST_CATEGORIES.map(cat => {
+          const items = grouped[cat];
+          if (!items.length) return '';
+          const catDone = items.filter(x => x.done).length;
+          return `
+            <div class="card-minimal rounded-2xl p-3.5 space-y-2">
+              <div class="flex items-center justify-between pb-1 border-b border-stone-100">
+                <h3 class="text-xs font-bold text-theme-primary">${escapeHtml(cat)}</h3>
+                <span class="text-[11px] font-semibold text-stone-400">${catDone}/${items.length}</span>
+              </div>
+              <div class="space-y-2 pt-0.5">
+                ${items.map(item => `
+                  <div class="flex items-center justify-between gap-2">
+                    <label class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer">
+                      <input type="checkbox" data-check-id="${escapeHtml(item.id)}" ${item.done ? 'checked' : ''}
+                        class="check-item-box w-4 h-4 rounded accent-stone-700 shrink-0" />
+                      <span class="text-xs font-medium leading-snug ${item.done ? 'line-through text-stone-400' : 'text-stone-700'}">
+                        ${escapeHtml(item.text)}
+                      </span>
+                    </label>
+                    <button type="button" data-action="delete-check" data-id="${escapeHtml(item.id)}" class="text-stone-300 hover:text-rose-500 text-xs p-1 shrink-0">✕</button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
       }
 
       function renderSettingsForm() {
@@ -1105,7 +1110,6 @@
         document.getElementById('set-in-date').value = state.meta.inDate || '';
         document.getElementById('set-in-info').value = state.meta.inInfo || '';
         document.getElementById('set-hotels').value = (state.meta.hotels || []).join('\n');
-        document.getElementById('custom-firebase-json').value = safeStorageGet(CUSTOM_FB_KEY) || '';
       }
 
       function renderAll() {
@@ -1135,7 +1139,7 @@
       }
 
       function openActivityModal(item = null) {
-        document.getElementById('modal-title').textContent = item ? '編輯行程' : '新增行程';
+        document.getElementById('modal-title').textContent = item ? '編輯行程' : '新增此日行程';
         document.getElementById('act-id').value = item ? item.id : '';
         document.getElementById('act-time').value = item ? item.time : '';
         document.getElementById('act-title').value = item ? item.title : '';
@@ -1154,29 +1158,25 @@
       }
 
       function bindEvents() {
-        // 底部導覽列切換
         document.querySelectorAll('.nav-btn').forEach(btn => {
           btn.addEventListener('click', () => switchTab(btn.dataset.tab));
         });
 
-        // 展開/收合航班與旅宿
         document.getElementById('toggle-trip-info-btn').addEventListener('click', () => {
           state.infoExpanded = !state.infoExpanded;
           saveState();
           renderTripMeta();
         });
 
-        // 主題色切換
         document.querySelectorAll('.theme-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             state.theme = btn.dataset.themeChoice;
             saveState();
             applyTheme();
-            showToast('已切換主題風格');
+            showToast('已切換日系主題色');
           });
         });
 
-        // 全域按鈕事件委派
         document.addEventListener('click', (e) => {
           const target = e.target.closest('[data-action]');
           if (!target) return;
@@ -1228,7 +1228,6 @@
           }
         });
 
-        // 行程即時筆記輸入 (自動儲存與同步)
         document.getElementById('timeline-list').addEventListener('input', (e) => {
           if (!e.target.classList.contains('act-note-input')) return;
           const id = e.target.dataset.noteId;
@@ -1239,7 +1238,6 @@
           }
         });
 
-        // 行程 Modal 儲存與關閉
         document.getElementById('close-modal-btn').addEventListener('click', closeActivityModal);
         document.getElementById('cancel-modal-btn').addEventListener('click', closeActivityModal);
         document.getElementById('save-activity-btn').addEventListener('click', () => {
@@ -1268,7 +1266,6 @@
           showToast(id ? '已更新行程' : '已新增行程');
         });
 
-        // 確認對話框
         document.getElementById('confirm-cancel-btn').addEventListener('click', closeConfirm);
         document.getElementById('confirm-ok-btn').addEventListener('click', () => {
           const cb = confirmCallback;
@@ -1276,39 +1273,52 @@
           if (typeof cb === 'function') cb();
         });
 
-        // 匯率換算器雙向連動
+        // 4 幣別即時連動換算器 (JPY / TWD / USD / KRW)
         const rateInput = document.getElementById('custom-rate-input');
         const jpyInput = document.getElementById('calc-jpy');
         const twdInput = document.getElementById('calc-twd');
+        const usdInput = document.getElementById('calc-usd');
+        const krwInput = document.getElementById('calc-krw');
+
+        function syncFromTwd(twdVal, source) {
+          const r = state.rate || 0.215;
+          if (source !== 'twd') twdInput.value = twdVal ? Math.round(twdVal) : '';
+          if (source !== 'jpy') jpyInput.value = (twdVal && r > 0) ? Math.round(twdVal / r) : '';
+          if (source !== 'usd') usdInput.value = twdVal ? (twdVal / CURRENCY_TO_TWD.USD).toFixed(1) : '';
+          if (source !== 'krw') krwInput.value = twdVal ? Math.round(twdVal / CURRENCY_TO_TWD.KRW) : '';
+        }
 
         rateInput.addEventListener('input', () => {
           const val = parseFloat(rateInput.value);
           if (val > 0) {
             state.rate = val;
-            if (jpyInput.value) twdInput.value = Math.round(parseFloat(jpyInput.value) * val);
+            if (jpyInput.value) syncFromTwd(parseFloat(jpyInput.value) * val, 'jpy');
             saveState();
             renderExpenses();
           }
         });
         jpyInput.addEventListener('input', () => {
           const v = parseFloat(jpyInput.value);
-          twdInput.value = !isNaN(v) ? Math.round(v * (state.rate || 0.215)) : '';
+          syncFromTwd(!isNaN(v) ? v * (state.rate || 0.215) : 0, 'jpy');
         });
         twdInput.addEventListener('input', () => {
           const v = parseFloat(twdInput.value);
-          const r = state.rate || 0.215;
-          jpyInput.value = (!isNaN(v) && r > 0) ? Math.round(v / r) : '';
+          syncFromTwd(!isNaN(v) ? v : 0, 'twd');
+        });
+        usdInput.addEventListener('input', () => {
+          const v = parseFloat(usdInput.value);
+          syncFromTwd(!isNaN(v) ? v * CURRENCY_TO_TWD.USD : 0, 'usd');
+        });
+        krwInput.addEventListener('input', () => {
+          const v = parseFloat(krwInput.value);
+          syncFromTwd(!isNaN(v) ? v * CURRENCY_TO_TWD.KRW : 0, 'krw');
         });
 
-        // 記帳幣別切換與新增
-        document.getElementById('exp-currency-toggle').addEventListener('click', (e) => {
-          expenseInputIsForeign = !expenseInputIsForeign;
-          e.target.textContent = expenseInputIsForeign ? '日圓 (JPY)' : '台幣 (TWD)';
-        });
-
+        // 新增消費
         document.getElementById('add-expense-btn').addEventListener('click', () => {
           const name = document.getElementById('exp-name').value.trim();
           const category = document.getElementById('exp-category').value;
+          const currency = document.getElementById('exp-currency').value;
           const payer = document.getElementById('exp-payer').value;
           const amount = parseFloat(document.getElementById('exp-amount').value);
           const note = document.getElementById('exp-note').value.trim();
@@ -1323,7 +1333,7 @@
             category,
             payer,
             amount,
-            isForeign: expenseInputIsForeign,
+            currency,
             note
           });
           document.getElementById('exp-name').value = '';
@@ -1331,7 +1341,7 @@
           document.getElementById('exp-note').value = '';
           saveState();
           renderExpenses();
-          showToast('已新增消費紀錄');
+          showToast('已新增並同步消費紀錄');
         });
 
         // 行前清單勾選與新增
@@ -1347,17 +1357,18 @@
         });
 
         document.getElementById('add-check-btn').addEventListener('click', () => {
+          const cat = document.getElementById('new-check-category').value;
           const input = document.getElementById('new-check-item');
           const text = input.value.trim();
           if (!text) return;
-          state.checklist.push({ id: 'chk_' + Date.now(), text, done: false });
+          state.checklist.push({ id: 'chk_' + Date.now(), category: cat, text, done: false });
           input.value = '';
           saveState();
           renderChecklist();
           showToast('已新增行前項目');
         });
 
-        // 切換共用行程代碼
+        // 切換共用行程代碼 & 強制同步
         document.getElementById('apply-trip-id-btn').addEventListener('click', () => {
           const raw = document.getElementById('settings-trip-id-input').value.trim().replace(/[^a-zA-Z0-9_-]/g, '');
           if (!raw) {
@@ -1372,32 +1383,8 @@
           showToast('已切換至行程代碼：' + currentTripId);
         });
 
-        // 儲存自訂 Firebase JSON
-        document.getElementById('save-firebase-config-btn').addEventListener('click', () => {
-          const raw = document.getElementById('custom-firebase-json').value.trim();
-          if (!raw) {
-            safeStorageRemove(CUSTOM_FB_KEY);
-            showToast('已清除自訂設定');
-            return;
-          }
-          try {
-            const parsed = JSON.parse(raw);
-            if (!parsed.apiKey || !parsed.projectId) {
-              showToast('JSON 缺少 apiKey 或 projectId');
-              return;
-            }
-            safeStorageSet(CUSTOM_FB_KEY, JSON.stringify(parsed));
-            CloudSync.init();
-            showToast('已儲存 Firebase 設定並嘗試連線');
-          } catch (e) {
-            showToast('JSON 格式不正確，請檢查括號與引號');
-          }
-        });
-
-        document.getElementById('clear-firebase-config-btn').addEventListener('click', () => {
-          safeStorageRemove(CUSTOM_FB_KEY);
-          document.getElementById('custom-firebase-json').value = '';
-          showToast('已清除自訂 Firebase 設定');
+        document.getElementById('force-sync-btn').addEventListener('click', () => {
+          CloudSync.forcePush();
         });
 
         // 儲存旅程基本資訊
@@ -1412,7 +1399,7 @@
             .split('\n').map(s => s.trim()).filter(Boolean);
           saveState();
           renderTripMeta();
-          showToast('已儲存旅程與航班資訊');
+          showToast('已儲存並同步旅程資訊');
         });
 
         // 匯出 JSON
@@ -1444,7 +1431,7 @@
               state = mergeWithDefault(parsed);
               saveState();
               renderAll();
-              showToast('已成功匯入還原行程！');
+              showToast('已成功匯入還原並同步！');
             } catch (err) {
               showToast('檔案格式錯誤，無法匯入');
             }
@@ -1455,11 +1442,11 @@
 
         // 重設預設範例
         document.getElementById('reset-default-btn').addEventListener('click', () => {
-          openConfirm('確定要重設為福岡・廣島預設範例嗎？現有修改將會被覆蓋。', () => {
+          openConfirm('確定要重設為福岡・廣島預設範例嗎？雲端上的現有修改將會被覆蓋。', () => {
             state = getDefaultState();
             saveState();
             renderAll();
-            showToast('已重設為預設範例');
+            showToast('已重設為預設範例並同步');
           });
         });
       }
