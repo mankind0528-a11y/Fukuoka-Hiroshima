@@ -95,7 +95,7 @@
           廣島・倉敷 6天5夜 旅遊行程
         </h1>
         <p id="display-subtitle" class="text-xs text-stone-400 mt-0.5">
-          HIROSHIMA & KURASHIKI TRIP
+          HIROSHIMA &amp; KURASHIKI TRIP
         </p>
 
         <!-- 雲端同步狀態膠囊 -->
@@ -146,8 +146,20 @@
         </div>
       </div>
 
-      <!-- Day 1 ~ Day 6 切換標籤 -->
-      <div id="day-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-3"></div>
+      <!-- Day 1 ~ Day 6 切換標籤（支援左右箭頭、手機觸控、滑鼠拖曳與滾輪橫向滑動） -->
+      <div class="flex items-center gap-1.5 mb-3">
+        <button type="button" id="day-scroll-left" aria-label="往左滑動日期"
+          class="w-7 h-7 shrink-0 rounded-full bg-white border border-stone-200 text-stone-500 hover:bg-stone-50 active:scale-95 shadow-xs flex items-center justify-center text-sm font-bold transition">
+          ‹
+        </button>
+        <div id="day-pills"
+          class="relative flex-1 flex flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar py-1 px-0.5 select-none cursor-grab active:cursor-grabbing"
+          style="-webkit-overflow-scrolling: touch; touch-action: pan-x;"></div>
+        <button type="button" id="day-scroll-right" aria-label="往右滑動日期"
+          class="w-7 h-7 shrink-0 rounded-full bg-white border border-stone-200 text-stone-500 hover:bg-stone-50 active:scale-95 shadow-xs flex items-center justify-center text-sm font-bold transition">
+          ›
+        </button>
+      </div>
 
       <!-- 當日行程標題與新增按鈕 -->
       <div class="flex items-center justify-between px-1 mb-3 gap-2">
@@ -167,7 +179,7 @@
     <!-- ==================== TAB 2: 匯率記帳 (EXPENSES) ==================== -->
     <section id="tab-expenses" class="tab-section hidden px-4 pt-5 animate-fade-in">
       <header class="text-center mb-4">
-        <p class="text-[11px] font-semibold tracking-[0.18em] text-stone-400 uppercase mb-1">CURRENCY & BUDGET</p>
+        <p class="text-[11px] font-semibold tracking-[0.18em] text-stone-400 uppercase mb-1">CURRENCY &amp; BUDGET</p>
         <h2 class="text-xl font-bold text-stone-800">匯率換算與旅遊記帳</h2>
       </header>
 
@@ -318,7 +330,7 @@
     <!-- ==================== TAB 4: 風格設定 (SETTINGS) ==================== -->
     <section id="tab-settings" class="tab-section hidden px-4 pt-5 animate-fade-in">
       <header class="text-center mb-4">
-        <p class="text-[11px] font-semibold tracking-[0.18em] text-stone-400 uppercase mb-1">THEME & SYNC SETTINGS</p>
+        <p class="text-[11px] font-semibold tracking-[0.18em] text-stone-400 uppercase mb-1">THEME &amp; SYNC SETTINGS</p>
         <h2 class="text-xl font-bold text-stone-800">風格設定與雲端同步</h2>
       </header>
 
@@ -754,6 +766,7 @@
       let state = loadLocalState(currentTripId);
       let confirmCallback = null;
       let toastTimer = null;
+      let notePushTimer = null;
 
       function loadLocalState(tripId) {
         const raw = safeStorageGet(STORAGE_PREFIX + tripId);
@@ -991,6 +1004,15 @@
             </button>
           `;
         }).join('');
+      }
+
+      function scrollActiveDayPillIntoView() {
+        const container = document.getElementById('day-pills');
+        if (!container) return;
+        const activeBtn = container.querySelector(`[data-day-index="${state.activeDay}"]`);
+        if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+          activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
       }
 
       function renderTimeline() {
@@ -1244,50 +1266,137 @@
       }
 
       function openConfirm(message, onOk) {
-        confirmCallback = onOk;
-        document.getElementById('confirm-message').textContent = message;
         const modal = document.getElementById('confirm-modal');
+        document.getElementById('confirm-message').textContent = message;
+        confirmCallback = onOk;
         modal.classList.remove('hidden');
         modal.classList.add('flex');
       }
 
       function closeConfirm() {
-        confirmCallback = null;
         const modal = document.getElementById('confirm-modal');
+        confirmCallback = null;
         modal.classList.add('hidden');
         modal.classList.remove('flex');
       }
 
+      function syncCurrencyCalc(source) {
+        const jpyEl = document.getElementById('calc-jpy');
+        const twdEl = document.getElementById('calc-twd');
+        const usdEl = document.getElementById('calc-usd');
+        const krwEl = document.getElementById('calc-krw');
+        const rate = state.rate > 0 ? state.rate : 0.215;
+
+        const rawVal = parseFloat(
+          source === 'JPY' ? jpyEl.value
+            : source === 'TWD' ? twdEl.value
+            : source === 'USD' ? usdEl.value
+            : krwEl.value
+        );
+
+        if (isNaN(rawVal)) {
+          if (source !== 'JPY') jpyEl.value = '';
+          if (source !== 'TWD') twdEl.value = '';
+          if (source !== 'USD') usdEl.value = '';
+          if (source !== 'KRW') krwEl.value = '';
+          return;
+        }
+
+        let twd = 0;
+        if (source === 'JPY') twd = rawVal * rate;
+        else if (source === 'TWD') twd = rawVal;
+        else if (source === 'USD') twd = rawVal * CURRENCY_TO_TWD.USD;
+        else if (source === 'KRW') twd = rawVal * CURRENCY_TO_TWD.KRW;
+
+        if (source !== 'JPY') jpyEl.value = Math.round(twd / rate);
+        if (source !== 'TWD') twdEl.value = Math.round(twd * 10) / 10;
+        if (source !== 'USD') usdEl.value = Math.round((twd / CURRENCY_TO_TWD.USD) * 100) / 100;
+        if (source !== 'KRW') krwEl.value = Math.round(twd / CURRENCY_TO_TWD.KRW);
+      }
+
       function bindEvents() {
-        // 底部導覽列切換
+        // 底部 4 分頁切換
         document.querySelectorAll('.nav-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             switchTab(btn.getAttribute('data-tab'));
           });
         });
 
-        // 複製 Trip ID (多處按鈕共用)
+        // 複製 Trip ID 按鈕
         document.querySelectorAll('[data-action="copy-trip-id"]').forEach(btn => {
           btn.addEventListener('click', () => {
             copyText(currentTripId);
           });
         });
 
-        // 收合/展開航班與旅宿
+        // 收合/展開航班與旅宿卡片
         document.getElementById('toggle-trip-info-btn').addEventListener('click', () => {
           state.infoExpanded = !state.infoExpanded;
           saveLocalState();
           renderTripMeta();
         });
 
-        // 切換天數
-        document.getElementById('day-pills').addEventListener('click', (e) => {
+        // 切換天數（支援手機觸控滑動、滑鼠拖曳、滾輪橫向捲動與左右箭頭）
+        const dayPillsEl = document.getElementById('day-pills');
+        const scrollLeftBtn = document.getElementById('day-scroll-left');
+        const scrollRightBtn = document.getElementById('day-scroll-right');
+
+        let isMouseDragging = false;
+        let dragStartX = 0;
+        let dragStartScrollLeft = 0;
+        let hasDragged = false;
+
+        scrollLeftBtn.addEventListener('click', () => {
+          dayPillsEl.scrollBy({ left: -160, behavior: 'smooth' });
+        });
+
+        scrollRightBtn.addEventListener('click', () => {
+          dayPillsEl.scrollBy({ left: 160, behavior: 'smooth' });
+        });
+
+        dayPillsEl.addEventListener('mousedown', (e) => {
+          isMouseDragging = true;
+          hasDragged = false;
+          dragStartX = e.pageX - dayPillsEl.offsetLeft;
+          dragStartScrollLeft = dayPillsEl.scrollLeft;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+          if (!isMouseDragging) return;
+          const x = e.pageX - dayPillsEl.offsetLeft;
+          const walk = x - dragStartX;
+          if (Math.abs(walk) > 5) {
+            hasDragged = true;
+          }
+          dayPillsEl.scrollLeft = dragStartScrollLeft - walk;
+        });
+
+        window.addEventListener('mouseup', () => {
+          isMouseDragging = false;
+        });
+
+        dayPillsEl.addEventListener('wheel', (e) => {
+          if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            e.preventDefault();
+            dayPillsEl.scrollLeft += e.deltaY;
+          }
+        }, { passive: false });
+
+        dayPillsEl.addEventListener('click', (e) => {
+          if (hasDragged) {
+            hasDragged = false;
+            return;
+          }
           const btn = e.target.closest('.day-pill');
           if (!btn) return;
-          state.activeDay = Number(btn.getAttribute('data-day-index')) || 0;
-          saveLocalState();
-          renderDayPills();
-          renderTimeline();
+          const idx = Number(btn.getAttribute('data-day-index'));
+          if (!isNaN(idx) && idx >= 0 && idx < state.days.length) {
+            state.activeDay = idx;
+            saveLocalState();
+            renderDayPills();
+            renderTimeline();
+            scrollActiveDayPillIntoView();
+          }
         });
 
         // 開啟新增行程 Modal
@@ -1295,63 +1404,19 @@
           openActivityModal(null);
         });
 
-        // 行程卡片事件委派 (上移、下移、編輯、刪除)
-        document.getElementById('timeline-list').addEventListener('click', (e) => {
-          const btn = e.target.closest('[data-act-action]');
-          if (!btn) return;
-          const action = btn.getAttribute('data-act-action');
-          const day = state.days[state.activeDay];
-          if (!day) return;
-
-          if (action === 'up' || action === 'down') {
-            const idx = Number(btn.getAttribute('data-index'));
-            const target = action === 'up' ? idx - 1 : idx + 1;
-            if (target >= 0 && target < day.items.length) {
-              const tmp = day.items[idx];
-              day.items[idx] = day.items[target];
-              day.items[target] = tmp;
-              saveState();
-              renderTimeline();
-            }
-          } else if (action === 'edit') {
-            const id = btn.getAttribute('data-id');
-            const item = day.items.find(i => i.id === id);
-            if (item) openActivityModal(item);
-          } else if (action === 'delete') {
-            const id = btn.getAttribute('data-id');
-            openConfirm('確定要刪除這個行程項目嗎？', () => {
-              day.items = day.items.filter(i => i.id !== id);
-              saveState();
-              renderTimeline();
-              showToast('已刪除行程');
-            });
-          }
-        });
-
-        // 行程即時筆記輸入儲存
-        document.getElementById('timeline-list').addEventListener('change', (e) => {
-          const input = e.target.closest('.act-note-input');
-          if (!input) return;
-          const id = input.getAttribute('data-note-id');
-          const day = state.days[state.activeDay];
-          if (!day) return;
-          const item = day.items.find(i => i.id === id);
-          if (item) {
-            item.note = input.value.trim();
-            saveState();
-            showToast('筆記已儲存並同步');
-          }
-        });
-
-        // 行程 Modal 按鈕
         document.getElementById('close-modal-btn').addEventListener('click', closeActivityModal);
         document.getElementById('cancel-modal-btn').addEventListener('click', closeActivityModal);
+        document.getElementById('activity-modal').addEventListener('click', (e) => {
+          if (e.target.id === 'activity-modal') closeActivityModal();
+        });
+
+        // 儲存新增/編輯行程
         document.getElementById('save-activity-btn').addEventListener('click', () => {
-          const id = document.getElementById('act-id').value;
-          const time = document.getElementById('act-time').value.trim() || '12:00';
+          const id = document.getElementById('act-id').value.trim();
+          const time = document.getElementById('act-time').value.trim();
           const title = document.getElementById('act-title').value.trim();
           const desc = document.getElementById('act-desc').value.trim();
-          const mapQuery = document.getElementById('act-map').value.trim() || title;
+          const mapQuery = document.getElementById('act-map').value.trim();
           const note = document.getElementById('act-note').value.trim();
 
           if (!title) {
@@ -1363,221 +1428,283 @@
           if (!day) return;
 
           if (id) {
-            const item = day.items.find(i => i.id === id);
-            if (item) {
-              item.time = time;
-              item.title = title;
-              item.desc = desc;
-              item.mapQuery = mapQuery;
-              item.note = note;
+            const target = day.items.find(item => item.id === id);
+            if (target) {
+              target.time = time || '--:--';
+              target.title = title;
+              target.desc = desc;
+              target.mapQuery = mapQuery || title;
+              target.note = note;
             }
+            showToast('已更新行程');
           } else {
             day.items.push({
               id: 'act-' + Date.now(),
-              time,
-              title,
-              desc,
-              mapQuery,
-              note
+              time: time || '--:--',
+              title: title,
+              desc: desc,
+              mapQuery: mapQuery || title,
+              note: note
             });
+            showToast('已新增行程');
           }
+
           saveState();
           renderTimeline();
           closeActivityModal();
-          showToast(id ? '已更新行程' : '已新增行程');
         });
 
-        // 確認對話框按鈕
-        document.getElementById('confirm-cancel-btn').addEventListener('click', closeConfirm);
-        document.getElementById('confirm-ok-btn').addEventListener('click', () => {
-          const cb = confirmCallback;
-          closeConfirm();
-          if (typeof cb === 'function') cb();
-        });
+        // 行程卡片操作事件委派（上移／下移／編輯／刪除）
+        const timelineEl = document.getElementById('timeline-list');
+        timelineEl.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-act-action]');
+          if (!btn) return;
+          const action = btn.getAttribute('data-act-action');
+          const day = state.days[state.activeDay];
+          if (!day) return;
 
-        // 即時匯率換算器
-        const calcJpy = document.getElementById('calc-jpy');
-        const calcTwd = document.getElementById('calc-twd');
-        const calcUsd = document.getElementById('calc-usd');
-        const calcKrw = document.getElementById('calc-krw');
-        const rateInput = document.getElementById('custom-rate-input');
-
-        function updateConverterFromTwd(twdVal, source) {
-          const rate = state.rate || 0.215;
-          if (!Number.isFinite(twdVal)) return;
-          if (source !== 'jpy') calcJpy.value = twdVal ? Math.round(twdVal / rate) : '';
-          if (source !== 'twd') calcTwd.value = twdVal ? Math.round(twdVal * 10) / 10 : '';
-          if (source !== 'usd') calcUsd.value = twdVal ? (twdVal / CURRENCY_TO_TWD.USD).toFixed(2) : '';
-          if (source !== 'krw') calcKrw.value = twdVal ? Math.round(twdVal / CURRENCY_TO_TWD.KRW) : '';
-        }
-
-        rateInput.addEventListener('input', () => {
-          const v = parseFloat(rateInput.value);
-          if (v > 0) {
-            state.rate = v;
-            saveState();
-            renderExpenses();
-            if (calcJpy.value) updateConverterFromTwd(parseFloat(calcJpy.value) * state.rate, 'jpy');
+          if (action === 'up' || action === 'down') {
+            const idx = Number(btn.getAttribute('data-index'));
+            const swapIdx = action === 'up' ? idx - 1 : idx + 1;
+            if (swapIdx >= 0 && swapIdx < day.items.length) {
+              const temp = day.items[idx];
+              day.items[idx] = day.items[swapIdx];
+              day.items[swapIdx] = temp;
+              saveState();
+              renderTimeline();
+            }
+          } else if (action === 'edit') {
+            const id = btn.getAttribute('data-id');
+            const target = day.items.find(item => item.id === id);
+            if (target) openActivityModal(target);
+          } else if (action === 'delete') {
+            const id = btn.getAttribute('data-id');
+            openConfirm('確定要刪除這個行程項目嗎？', () => {
+              day.items = day.items.filter(item => item.id !== id);
+              saveState();
+              renderTimeline();
+              showToast('已刪除行程');
+            });
           }
         });
-        calcJpy.addEventListener('input', () => updateConverterFromTwd((parseFloat(calcJpy.value) || 0) * (state.rate || 0.215), 'jpy'));
-        calcTwd.addEventListener('input', () => updateConverterFromTwd(parseFloat(calcTwd.value) || 0, 'twd'));
-        calcUsd.addEventListener('input', () => updateConverterFromTwd((parseFloat(calcUsd.value) || 0) * CURRENCY_TO_TWD.USD, 'usd'));
-        calcKrw.addEventListener('input', () => updateConverterFromTwd((parseFloat(calcKrw.value) || 0) * CURRENCY_TO_TWD.KRW, 'krw'));
+
+        // 行程即時筆記輸入（自動存檔並同步）
+        timelineEl.addEventListener('input', (e) => {
+          const input = e.target.closest('.act-note-input');
+          if (!input) return;
+          const id = input.getAttribute('data-note-id');
+          const day = state.days[state.activeDay];
+          if (!day) return;
+          const target = day.items.find(item => item.id === id);
+          if (target) {
+            target.note = input.value;
+            saveLocalState();
+            clearTimeout(notePushTimer);
+            notePushTimer = setTimeout(() => {
+              CloudSync.schedulePush();
+            }, 500);
+          }
+        });
+
+        // 匯率與多幣別換算
+        document.getElementById('custom-rate-input').addEventListener('input', (e) => {
+          const val = parseFloat(e.target.value);
+          if (!isNaN(val) && val > 0) {
+            state.rate = val;
+            saveState();
+            renderExpenses();
+            if (document.getElementById('calc-jpy').value) {
+              syncCurrencyCalc('JPY');
+            }
+          }
+        });
+
+        document.getElementById('calc-jpy').addEventListener('input', () => syncCurrencyCalc('JPY'));
+        document.getElementById('calc-twd').addEventListener('input', () => syncCurrencyCalc('TWD'));
+        document.getElementById('calc-usd').addEventListener('input', () => syncCurrencyCalc('USD'));
+        document.getElementById('calc-krw').addEventListener('input', () => syncCurrencyCalc('KRW'));
 
         // 新增記帳
         document.getElementById('add-expense-btn').addEventListener('click', () => {
-          const name = document.getElementById('exp-name').value.trim();
-          const category = document.getElementById('exp-category').value;
-          const amount = parseFloat(document.getElementById('exp-amount').value);
-          const currency = document.getElementById('exp-currency').value;
-          const payer = document.getElementById('exp-payer').value;
-          const note = document.getElementById('exp-note').value.trim();
+          const nameEl = document.getElementById('exp-name');
+          const catEl = document.getElementById('exp-category');
+          const amtEl = document.getElementById('exp-amount');
+          const curEl = document.getElementById('exp-currency');
+          const payerEl = document.getElementById('exp-payer');
+          const noteEl = document.getElementById('exp-note');
 
-          if (!name || !(amount > 0)) {
-            showToast('請輸入品項名稱與有效金額');
+          const name = nameEl.value.trim();
+          const amount = parseFloat(amtEl.value);
+
+          if (!name) {
+            showToast('請輸入消費品項');
+            return;
+          }
+          if (isNaN(amount) || amount <= 0) {
+            showToast('請輸入正確金額');
             return;
           }
 
           state.expenses.push({
             id: 'exp-' + Date.now(),
-            name,
-            category,
-            payer,
-            amount,
-            currency,
-            note
+            name: name,
+            category: catEl.value,
+            payer: payerEl.value,
+            amount: amount,
+            currency: curEl.value,
+            note: noteEl.value.trim()
           });
-          document.getElementById('exp-name').value = '';
-          document.getElementById('exp-amount').value = '';
-          document.getElementById('exp-note').value = '';
+
+          nameEl.value = '';
+          amtEl.value = '';
+          noteEl.value = '';
+
           saveState();
           renderExpenses();
-          showToast('已新增記帳並同步');
+          showToast('已新增一筆消費');
         });
 
-        // 刪除記帳
+        // 刪除記帳明細
         document.getElementById('expense-list').addEventListener('click', (e) => {
           const btn = e.target.closest('[data-del-expense]');
           if (!btn) return;
           const id = btn.getAttribute('data-del-expense');
           openConfirm('確定要刪除這筆消費紀錄嗎？', () => {
-            state.expenses = state.expenses.filter(item => item.id !== id);
+            state.expenses = state.expenses.filter(exp => exp.id !== id);
             saveState();
             renderExpenses();
-            showToast('已刪除記帳');
+            showToast('已刪除消費紀錄');
           });
         });
 
-        // 新增行前清單
-        document.getElementById('add-check-btn').addEventListener('click', () => {
-          const text = document.getElementById('new-check-item').value.trim();
-          const category = document.getElementById('new-check-category').value;
+        // 新增行前清單項目
+        function addCheckItem() {
+          const catEl = document.getElementById('new-check-category');
+          const inputEl = document.getElementById('new-check-item');
+          const text = inputEl.value.trim();
           if (!text) {
-            showToast('請輸入清單項目');
+            showToast('請輸入清單項目內容');
             return;
           }
           state.checklist.push({
             id: 'chk-' + Date.now(),
-            category,
-            text,
+            category: catEl.value,
+            text: text,
             done: false
           });
-          document.getElementById('new-check-item').value = '';
+          inputEl.value = '';
           saveState();
           renderChecklist();
-          showToast('已新增清單項目');
+          showToast('已新增行前項目');
+        }
+
+        document.getElementById('add-check-btn').addEventListener('click', addCheckItem);
+        document.getElementById('new-check-item').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            addCheckItem();
+          }
         });
 
-        // 勾選與刪除行前清單
-        document.getElementById('checklist-container').addEventListener('change', (e) => {
-          const box = e.target.closest('[data-toggle-check]');
-          if (!box) return;
-          const id = box.getAttribute('data-toggle-check');
-          const item = state.checklist.find(i => i.id === id);
-          if (item) {
-            item.done = box.checked;
+        // 勾選或刪除行前清單項目
+        const checklistEl = document.getElementById('checklist-container');
+        checklistEl.addEventListener('change', (e) => {
+          const cb = e.target.closest('[data-toggle-check]');
+          if (!cb) return;
+          const id = cb.getAttribute('data-toggle-check');
+          const target = state.checklist.find(item => item.id === id);
+          if (target) {
+            target.done = cb.checked;
             saveState();
             renderChecklist();
           }
         });
 
-        document.getElementById('checklist-container').addEventListener('click', (e) => {
+        checklistEl.addEventListener('click', (e) => {
           const btn = e.target.closest('[data-del-check]');
           if (!btn) return;
           const id = btn.getAttribute('data-del-check');
-          state.checklist = state.checklist.filter(i => i.id !== id);
+          state.checklist = state.checklist.filter(item => item.id !== id);
           saveState();
           renderChecklist();
-          showToast('已移除項目');
+          showToast('已移除清單項目');
         });
 
-        // 主題色切換
+        // 風格設定：主題色切換
         document.getElementById('theme-picker').addEventListener('click', (e) => {
           const btn = e.target.closest('[data-theme-choice]');
           if (!btn) return;
           state.theme = btn.getAttribute('data-theme-choice');
-          saveState();
           applyTheme();
+          saveState();
           showToast('已切換主題風格');
         });
 
-        // 切換 Trip ID
+        // 切換共用行程代碼 (Trip ID)
         document.getElementById('apply-trip-id-btn').addEventListener('click', () => {
-          const newId = document.getElementById('settings-trip-id-input').value.trim();
-          if (!newId) {
-            showToast('請輸入有效的行程代碼');
+          const input = document.getElementById('settings-trip-id-input');
+          const nextId = input.value.trim().replace(/[^a-zA-Z0-9_-]/g, '');
+          if (!nextId) {
+            showToast('請輸入英文或數字組成的行程代碼');
             return;
           }
-          currentTripId = newId;
+          currentTripId = nextId;
           safeStorageSet(TRIP_ID_KEY, currentTripId);
           state = loadLocalState(currentTripId);
           renderAll();
           CloudSync.subscribe(currentTripId);
-          showToast('已切換至行程代碼：' + currentTripId);
+          showToast('已切換 Trip ID：' + currentTripId);
         });
 
         // 手動強制同步
-        document.getElementById('force-sync-btn').addEventListener('click', () => {
-          CloudSync.pushNow().then(() => {
-            showToast('已完成雲端同步');
-          });
+        document.getElementById('force-sync-btn').addEventListener('click', async () => {
+          await CloudSync.pushNow();
+          showToast(CloudSync.isReady ? '已同步至雲端' : '目前為離線快取模式');
         });
 
-        // 儲存旅程基本資訊
+        // 儲存旅程基本資訊、航班與旅宿
         document.getElementById('save-trip-meta-btn').addEventListener('click', () => {
-          state.meta.title = document.getElementById('set-title').value.trim() || '廣島・倉敷 6天5夜 旅遊行程';
-          state.meta.dates = document.getElementById('set-dates').value.trim();
-          state.meta.outDate = document.getElementById('set-out-date').value.trim();
-          state.meta.outInfo = document.getElementById('set-out-info').value.trim();
-          state.meta.inDate = document.getElementById('set-in-date').value.trim();
-          state.meta.inInfo = document.getElementById('set-in-info').value.trim();
-          state.meta.hotels = document.getElementById('set-hotels').value
-            .split('\n').map(s => s.trim()).filter(Boolean);
+          const title = document.getElementById('set-title').value.trim();
+          const dates = document.getElementById('set-dates').value.trim();
+          const outDate = document.getElementById('set-out-date').value.trim();
+          const outInfo = document.getElementById('set-out-info').value.trim();
+          const inDate = document.getElementById('set-in-date').value.trim();
+          const inInfo = document.getElementById('set-in-info').value.trim();
+          const hotelsRaw = document.getElementById('set-hotels').value;
+          const hotels = hotelsRaw.split('\n').map(s => s.trim()).filter(Boolean);
+
+          state.meta.title = title || '廣島・倉敷 6天5夜 旅遊行程';
+          state.meta.dates = dates || '2027.07.27 - 2027.08.01';
+          state.meta.outDate = outDate;
+          state.meta.outInfo = outInfo;
+          state.meta.inDate = inDate;
+          state.meta.inInfo = inInfo;
+          state.meta.hotels = hotels;
+
           saveState();
           renderTripMeta();
-          showToast('已儲存並同步旅程資訊');
+          showToast('已儲存旅程與航班資訊');
         });
 
-        // 匯出 JSON
+        // 匯出 JSON 備份
         document.getElementById('export-json-btn').addEventListener('click', () => {
           try {
             const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `${currentTripId}_backup.json`;
+            a.download = `${currentTripId}-backup.json`;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
-            showToast('已匯出備份檔案');
+            showToast('已匯出 JSON 備份檔');
           } catch (e) {
             showToast('匯出失敗');
           }
         });
 
-        // 匯入 JSON
+        // 匯入 JSON 還原
         document.getElementById('import-json-input').addEventListener('change', (e) => {
           const file = e.target.files && e.target.files[0];
           if (!file) return;
@@ -1588,38 +1715,48 @@
               state = mergeWithDefault(parsed);
               saveState();
               renderAll();
-              showToast('已成功匯入還原並同步！');
+              showToast('已成功匯入還原資料');
             } catch (err) {
-              showToast('檔案格式錯誤，無法匯入');
+              showToast('檔案格式錯誤，請選擇正確的 JSON 備份檔');
             }
           };
           reader.readAsText(file);
           e.target.value = '';
         });
 
-        // 重設預設範例
+        // 重設為預設範例
         document.getElementById('reset-default-btn').addEventListener('click', () => {
-          openConfirm('確定要重設為廣島・倉敷預設範例嗎？雲端上的現有修改將會被覆蓋。', () => {
+          openConfirm('確定要重設為「廣島・倉敷 6天5夜」預設範例嗎？目前的修改將會被覆蓋。', () => {
             state = getDefaultState();
             saveState();
             renderAll();
-            showToast('已重設為預設範例並同步');
+            showToast('已重設為廣島・倉敷預設範例');
           });
+        });
+
+        // 確認對話框 Modal 事件
+        document.getElementById('confirm-cancel-btn').addEventListener('click', closeConfirm);
+        document.getElementById('confirm-modal').addEventListener('click', (e) => {
+          if (e.target.id === 'confirm-modal') closeConfirm();
+        });
+        document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+          const fn = confirmCallback;
+          closeConfirm();
+          if (typeof fn === 'function') fn();
         });
       }
 
       /* ========================================================================
-         6. 啟動應用程式
+         6. 應用程式啟動入口
          ======================================================================== */
       function boot() {
-        bindEvents();
         renderAll();
-        switchTab('itinerary');
+        bindEvents();
         CloudSync.init();
       }
 
       if (document.readyState === 'loading') {
-        window.addEventListener('DOMContentLoaded', boot);
+        document.addEventListener('DOMContentLoaded', boot);
       } else {
         boot();
       }
