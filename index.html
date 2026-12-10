@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>福岡・廣島 5天4夜 旅遊行程 App</title>
+  <title>廣島・倉敷 5天4夜 旅遊行程 App</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & Noto Sans TC -->
@@ -19,7 +19,7 @@
       --theme-border: #dce7ea;
     }
 
-    /* 4 款日系主題變數 */
+    /* 4 款專屬日系主題變數 */
     body[data-theme="setouchi"] {
       --theme-primary: #3b6978;
       --theme-primary-dark: #284b57;
@@ -92,10 +92,10 @@
           2026.10.10 - 10.14
         </p>
         <h1 id="display-title" class="text-xl font-bold text-stone-800 tracking-wide">
-          福岡・廣島 5天4夜
+          廣島・倉敷 5天4夜 旅遊行程
         </h1>
         <p id="display-subtitle" class="text-xs text-stone-400 mt-0.5">
-          FUKUOKA & HIROSHIMA TRIP
+          HIROSHIMA & KURASHIKI TRIP
         </p>
 
         <!-- 雲端同步狀態膠囊 -->
@@ -107,7 +107,7 @@
           <span class="text-stone-300">|</span>
           <button type="button" data-action="copy-trip-id" class="text-theme-primary font-bold hover:underline flex items-center gap-1">
             <span>Trip ID:</span>
-            <span id="header-trip-id">fukuoka-hiroshima-2026</span>
+            <span id="header-trip-id">hiroshima-kurashiki-2026</span>
             <span>📋</span>
           </button>
         </div>
@@ -147,6 +147,25 @@
       </div>
 
       <!-- Day 1 ~ Day 5 切換標籤 -->
+      <div id="day-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-3"></div>
+
+      <!-- 當日行程標題與數量 -->
+      <div class="flex items-center justify-between px-1 mb-3">
+        <h2 id="current-day-title" class="text-sm font-bold text-stone-800">Day 1</h2>
+        <span id="current-day-count" class="text-[11px] font-semibold text-stone-400">共 0 個行程</span>
+      </div>
+
+      <!-- 當日行程時間軸卡片列表 -->
+      <div id="timeline-list" class="space-y-3 pb-4"></div>
+    </section>
+
+    <!-- ==================== TAB 2: 匯率記帳 (EXPENSES) ==================== -->
+    <section id="tab-expenses" class="tab-section hidden px-4 pt-5 animate-fade-in">
+      <header class="text-center mb-4">
+        <p class="text-[11px] font-semibold tracking-[0.18em] text-stone-400 uppercase mb-1">CURRENCY & BUDGET</p>
+        <h2 class="text-xl font-bold text-stone-800">匯率換算與旅遊記帳</h2>
+      </header>
+
       <!-- 即時多幣別雙向換算器 -->
       <div class="card-minimal rounded-2xl p-4 mb-4">
         <div class="flex items-center justify-between mb-3">
@@ -190,12 +209,12 @@
           </div>
         </div>
 
-        <!-- 老公付 / 老婆付 / 共同 分帳統計 -->
+        <!-- 老公付 / 老婆付 / 總共 分帳統計 -->
         <div class="pt-2 border-t border-stone-100">
           <div class="flex items-center justify-between text-[11px] font-semibold text-stone-600 mb-1.5">
             <span>👨 老公付: <strong id="payer-husband-twd">NT$ 0</strong></span>
             <span>👩 老婆付: <strong id="payer-wife-twd">NT$ 0</strong></span>
-            <span>👫 共同: <strong id="payer-shared-twd">NT$ 0</strong></span>
+            <span>👫 總共: <strong id="payer-total-twd">NT$ 0</strong></span>
           </div>
           <div id="payer-bar" class="w-full h-2 bg-stone-100 rounded-full overflow-hidden flex"></div>
         </div>
@@ -212,13 +231,14 @@
       <div class="card-minimal rounded-2xl p-4 mb-4 space-y-2.5">
         <h3 class="text-xs font-bold text-stone-700">✍️ 新增一筆消費</h3>
         <div class="grid grid-cols-3 gap-2">
-          <input type="text" id="exp-name" placeholder="品項 (如：一蘭拉麵)" class="col-span-2 text-sm bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:border-stone-400" />
+          <input type="text" id="exp-name" placeholder="品項 (如：八昌廣島燒)" class="col-span-2 text-sm bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:border-stone-400" />
           <select id="exp-category" class="text-xs font-semibold bg-stone-50 border border-stone-200 rounded-xl px-2 py-2 text-stone-700 focus:outline-none">
             <option value="餐飲">🍜 餐飲</option>
             <option value="交通">🚄 交通</option>
+            <option value="住宿">🏨 住宿</option>
             <option value="購物">🛍️ 購物</option>
             <option value="門票">🎟️ 門票</option>
-            <option value="住宿">🏨 住宿</option>
+            <option value="其他">📦 其他</option>
           </select>
         </div>
         <div class="grid grid-cols-3 gap-2">
@@ -234,7 +254,7 @@
           <select id="exp-payer" class="text-xs font-semibold bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2 text-stone-700 focus:outline-none shrink-0">
             <option value="老公付">👨 老公付</option>
             <option value="老婆付">👩 老婆付</option>
-            <option value="共同">👫 共同</option>
+            <option value="總共">👫 總共</option>
           </select>
           <input type="text" id="exp-note" placeholder="備註 (如：刷卡/現金)" class="flex-1 min-w-0 text-sm bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:border-stone-400" />
           <button type="button" id="add-expense-btn" class="bg-theme-primary text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm active:scale-95 transition shrink-0">
@@ -255,7 +275,7 @@
     <section id="tab-checklist" class="tab-section hidden px-4 pt-5 animate-fade-in">
       <header class="text-center mb-4">
         <p class="text-[11px] font-semibold tracking-[0.18em] text-stone-400 uppercase mb-1">PRE-TRIP CHECKLIST</p>
-        <h2 class="text-xl font-bold text-stone-800">福岡・廣島 行前清單</h2>
+        <h2 class="text-xl font-bold text-stone-800">廣島・倉敷 行前清單</h2>
       </header>
 
       <!-- 完成進度條卡片 -->
@@ -273,11 +293,11 @@
       <div class="card-minimal rounded-2xl p-3 mb-4 space-y-2">
         <div class="flex gap-2">
           <select id="new-check-category" class="text-xs font-semibold bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2 text-stone-700 focus:outline-none shrink-0">
-            <option value="重要證件與交通票券">🛂 證件票券</option>
-            <option value="衣物與個人用品">👕 衣物用品</option>
-            <option value="電子設備與網路">🔌 電子網路</option>
-            <option value="藥品與隨身小物">💊 藥品小物</option>
-            <option value="出國前確認事項">📋 確認事項</option>
+            <option value="證件與票券">🛂 證件與票券</option>
+            <option value="交通與網路">🚄 交通與網路</option>
+            <option value="穿搭與日用品">👕 穿搭日用品</option>
+            <option value="現金與支付">💳 現金與支付</option>
+            <option value="預約與確認">📋 預約與確認</option>
           </select>
           <input type="text" id="new-check-item" placeholder="新增行前必備項目..." class="flex-1 min-w-0 text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:border-stone-400" />
           <button type="button" id="add-check-btn" class="bg-theme-primary text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm active:scale-95 transition shrink-0">
@@ -297,7 +317,7 @@
         <h2 class="text-xl font-bold text-stone-800">風格設定與雲端同步</h2>
       </header>
 
-      <!-- 4 款日系主題風格切換 -->
+      <!-- 4 款專屬日系主題風格切換 -->
       <div class="card-minimal rounded-2xl p-4 mb-4">
         <h3 class="text-sm font-bold text-stone-700 mb-3">🎨 日系主題色切換</h3>
         <div class="grid grid-cols-2 gap-2.5" id="theme-picker">
@@ -311,11 +331,11 @@
           </button>
           <button type="button" data-theme-choice="milktea" class="theme-btn flex items-center gap-2.5 p-2.5 rounded-xl border border-stone-200 bg-white text-left transition active:scale-95">
             <span class="w-6 h-6 rounded-full shrink-0" style="background:#8c6d53"></span>
-            <span class="text-xs font-bold text-stone-700">日系奶茶棕</span>
+            <span class="text-xs font-bold text-stone-700">倉敷白壁奶茶棕</span>
           </button>
           <button type="button" data-theme-choice="matcha" class="theme-btn flex items-center gap-2.5 p-2.5 rounded-xl border border-stone-200 bg-white text-left transition active:scale-95">
             <span class="w-6 h-6 rounded-full shrink-0" style="background:#4f6f52"></span>
-            <span class="text-xs font-bold text-stone-700">森林抹茶綠</span>
+            <span class="text-xs font-bold text-stone-700">吉備森林抹茶綠</span>
           </button>
         </div>
       </div>
@@ -334,14 +354,14 @@
           <code class="font-bold text-theme-primary">anwen-8b2fd</code>
         </div>
         <p class="text-xs text-stone-500 leading-relaxed">
-          打開網頁即自動連線至專屬雲端！兩人輸入相同的「共用行程代碼 (Trip ID)」即可即時同步；若要建立新旅程（如沖繩2027），直接輸入新代碼並切換即可。
+          打開網頁即自動連線至專屬雲端！兩人輸入相同的「共用行程代碼 (Trip ID)」即可即時同步；若要建立新旅程，直接輸入新代碼並切換即可。
         </p>
 
         <!-- Trip ID -->
         <div>
           <label class="block text-[11px] font-bold text-stone-500 mb-1">共用行程代碼 (Trip ID)</label>
           <div class="flex gap-2">
-            <input type="text" id="settings-trip-id-input" placeholder="fukuoka-hiroshima-2026" class="flex-1 text-xs font-semibold bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:border-stone-400" />
+            <input type="text" id="settings-trip-id-input" placeholder="hiroshima-kurashiki-2026" class="flex-1 text-xs font-semibold bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:border-stone-400" />
             <button type="button" id="apply-trip-id-btn" class="bg-theme-primary text-white text-xs font-bold px-3.5 py-2 rounded-xl active:scale-95 transition shrink-0">
               切換
             </button>
@@ -357,6 +377,48 @@
         </div>
       </div>
 
+      <!-- 旅程基本資訊、航班與旅宿編輯 -->
+      <div class="card-minimal rounded-2xl p-4 mb-4 space-y-3">
+        <h3 class="text-sm font-bold text-stone-700">✈️ 編輯旅程、航班與旅宿</h3>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-semibold text-stone-500 mb-1">旅程標題</label>
+            <input type="text" id="set-title" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-stone-500 mb-1">出發日期區間</label>
+            <input type="text" id="set-dates" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-[11px] font-semibold text-stone-500 mb-1">去程日期</label>
+            <input type="text" id="set-out-date" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2 focus:outline-none" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[11px] font-semibold text-stone-500 mb-1">去程航班資訊</label>
+            <input type="text" id="set-out-info" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-[11px] font-semibold text-stone-500 mb-1">回程日期</label>
+            <input type="text" id="set-in-date" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2 focus:outline-none" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[11px] font-semibold text-stone-500 mb-1">回程航班資訊</label>
+            <input type="text" id="set-in-info" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-stone-500 mb-1">下榻旅宿 (一行一間，可自由增刪)</label>
+          <textarea id="set-hotels" rows="3" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none leading-relaxed"></textarea>
+        </div>
+        <button type="button" id="save-trip-meta-btn" class="w-full bg-theme-primary text-white text-xs font-bold py-2.5 rounded-xl shadow-sm active:scale-95 transition">
+          儲存旅程與航班資訊
+        </button>
+      </div>
+
       <!-- 匯出備份與匯入還原 -->
       <div class="card-minimal rounded-2xl p-4 mb-4 space-y-2.5">
         <h3 class="text-sm font-bold text-stone-700">💾 資料備份與還原</h3>
@@ -370,7 +432,7 @@
           </label>
         </div>
         <button type="button" id="reset-default-btn" class="w-full text-rose-500 text-xs font-semibold py-2 hover:underline">
-          重設為福岡・廣島預設範例
+          重設為廣島・倉敷預設範例
         </button>
       </div>
     </section>
@@ -413,16 +475,16 @@
         </div>
         <div class="col-span-2">
           <label class="block text-[11px] font-semibold text-stone-500 mb-1">景點 / 活動名稱</label>
-          <input type="text" id="act-title" placeholder="例如：嚴島神社" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
+          <input type="text" id="act-title" placeholder="例如：倉敷美觀地區" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
         </div>
       </div>
       <div>
         <label class="block text-[11px] font-semibold text-stone-500 mb-1">簡介與地址</label>
-        <input type="text" id="act-desc" placeholder="例如：海上大鳥居・廣島縣廿日市市宮島町" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
+        <input type="text" id="act-desc" placeholder="例如：白壁老街與柳樹運河・岡山縣倉敷市本町" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
       </div>
       <div>
         <label class="block text-[11px] font-semibold text-stone-500 mb-1">Google Maps 搜尋關鍵字 (導航用)</label>
-        <input type="text" id="act-map" placeholder="例如：Itsukushima Shrine" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
+        <input type="text" id="act-map" placeholder="例如：Kurashiki Bikan Historical Quarter" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
       </div>
       <div>
         <label class="block text-[11px] font-semibold text-stone-500 mb-1">行程筆記</label>
@@ -458,8 +520,8 @@
       /* ========================================================================
          1. 預設資料與專屬 Firebase 設定 (anwen-8b2fd)
          ======================================================================== */
-      const STORAGE_PREFIX = 'fh_trip_app_v4_';
-      const TRIP_ID_KEY = 'fh_trip_id_v4';
+      const STORAGE_PREFIX = 'hk_trip_app_v5_';
+      const TRIP_ID_KEY = 'hk_trip_id_v5';
 
       // 已內建用戶專屬 Firebase 設定，打開網頁即自動連線 Firestore
       const firebaseConfig = {
@@ -476,17 +538,18 @@
       const CATEGORY_COLORS = {
         '餐飲': '#e07a5f',
         '交通': '#3b6978',
+        '住宿': '#6b705c',
         '購物': '#d4a373',
         '門票': '#81b29a',
-        '住宿': '#6b705c'
+        '其他': '#9ca3af'
       };
 
       const CHECKLIST_CATEGORIES = [
-        '重要證件與交通票券',
-        '衣物與個人用品',
-        '電子設備與網路',
-        '藥品與隨身小物',
-        '出國前確認事項'
+        '證件與票券',
+        '交通與網路',
+        '穿搭與日用品',
+        '現金與支付',
+        '預約與確認'
       ];
 
       // 預設對台幣基準匯率
@@ -503,90 +566,94 @@
           infoExpanded: true,
           activeDay: 0,
           meta: {
-            title: '福岡・廣島 5天4夜',
-            subtitle: 'FUKUOKA & HIROSHIMA TRIP',
+            title: '廣島・倉敷 5天4夜 旅遊行程',
+            subtitle: 'HIROSHIMA & KURASHIKI TRIP',
             dates: '2026.10.10 - 10.14',
             outDate: '10/10 (六)',
-            outInfo: '長榮航空 BR106 08:10 → 11:15',
+            outInfo: '中華航空 CI112 · TPE 17:00 → HIJ 20:30',
             inDate: '10/14 (三)',
-            inInfo: '長榮航空 BR105 12:15 → 13:40',
+            inInfo: '中華航空 CI113 · HIJ 09:00 → TPE 10:45',
             hotels: [
-              '博多都飯店 (Miyako Hotel Hakata) · 博多駅筑紫口直結',
-              '廣島格蘭比亞大酒店 (Hotel Granvia Hiroshima) · 廣島駅新幹線口直結'
+              '廣島格蘭比亞大酒店 (Hotel Granvia Hiroshima) · 廣島駅新幹線口直結',
+              '倉敷皇家公園飯店 (Kurashiki Royal Art Hotel) · 倉敷美觀地區步行 2 分鐘'
             ]
           },
           days: [
             {
               label: 'D1 (10/10)',
-              title: 'Day 1 · 福岡博多散策與屋台美食',
+              title: 'Day 1 · 抵達廣島、廣島城與本通美食',
               items: [
-                { id: 'd1-1', time: '11:15', title: '抵達福岡機場 (FUK)', desc: '搭乘地下鐵空港線 5 分鐘直達博多車站・福岡市博多區下臼井778-1', mapQuery: 'Fukuoka Airport', note: '領取 JR Pass 與確認 ICOCA / Suica 餘額' },
-                { id: 'd1-2', time: '14:30', title: '櫛田神社 & 川端通商店街', desc: '博多總鎮守參拜、欣賞豪華裝飾山笠・福岡市博多區上川端町1-41', mapQuery: 'Kushida Shrine Fukuoka', note: '商店街內可吃紅豆湯圓與明太子飯糰' },
-                { id: 'd1-3', time: '18:30', title: '博多一雙拉麵 / 中洲屋台', desc: '品嚐濃厚豚骨泡系拉麵與那珂川畔屋台體驗・福岡市博多區博多駅東3-1-6', mapQuery: 'Hakata Issou', note: '排隊名店，建議避開用餐尖峰時段' }
+                { id: 'd1-1', time: '11:00', title: '抵達廣島機場 (HIJ) & 利木津巴士', desc: '搭乘利木津巴士約 45 分鐘直達廣島車站新幹線口・廣島縣三原市本鄉町善入寺64-31', mapQuery: 'Hiroshima Airport', note: '先至飯店寄放行李，領取 JR 周遊券' },
+                { id: 'd1-2', time: '14:00', title: '廣島城 & 縮景園散策', desc: '參觀鯉魚城天守閣與江戶時代回遊式庭園・廣島市中區基町21-1', mapQuery: 'Hiroshima Castle', note: '兩景點步行相距約 12 分鐘，適合悠閒散步' },
+                { id: 'd1-3', time: '16:30', title: '本通商店街逛街', desc: '廣島最熱鬧的拱廊商店街，藥妝與服飾一次逛齊・廣島市中區本通', mapQuery: 'Hiroshima Hondori Shopping Street', note: '可順路買廣島檸檬風味伴手禮' },
+                { id: 'd1-4', time: '18:30', title: '晚餐：正宗廣島燒 (八昌 / 麗ちゃん)', desc: '品嚐層層堆疊高麗菜與炒麵的道地鐵板廣島燒・廣島市南區松原町1-2', mapQuery: 'Rei-chan Hiroshima Station', note: 'ekie 站內麗ちゃん或藥研堀八昌皆為排隊名店' }
               ]
             },
             {
               label: 'D2 (10/11)',
-              title: 'Day 2 · 山陽新幹線赴廣島與和平公園',
+              title: 'Day 2 · 宮島嚴島神社與彌山纜車一日遊',
               items: [
-                { id: 'd2-1', time: '09:00', title: '博多駅 → 廣島駅 (山陽新幹線)', desc: '搭乘 Nozomi / Sakura 約 65 分鐘抵達廣島・廣島市南區松原町1-2', mapQuery: 'Hiroshima Station', note: '行李先寄放廣島格蘭比亞飯店' },
-                { id: 'd2-2', time: '11:00', title: '原爆圓頂館 & 和平紀念公園', desc: '世界文化遺產，漫步元安川畔與資料館・廣島市中區大手町1-10', mapQuery: 'Atomic Bomb Dome Hiroshima', note: '可搭乘廣島路面電車至原爆圓頂前站' },
-                { id: 'd2-3', time: '14:30', title: '廣島紙鶴塔 (Orizuru Tower)', desc: '高空木造觀景台俯瞰廣島市景與體驗摺紙鶴・廣島市中區大手町1-2-1', mapQuery: 'Orizuru Tower Hiroshima', note: '頂樓咖啡廳風景極佳，可眺望原爆圓頂' },
-                { id: 'd2-4', time: '18:30', title: '廣島燒村 (Okonomimura)', desc: '品嚐正宗層層堆疊廣島燒與肥美烤廣島牡蠣・廣島市中區新天地5-13', mapQuery: 'Okonomimura Hiroshima', note: '推薦 2F 或 3F 鐵板吧台座位' }
+                { id: 'd2-1', time: '08:30', title: 'JR 廣島駅 → 宮島口轉搭渡輪', desc: '搭 JR 山陽本線至宮島口，轉乘 JR 渡輪 10 分鐘登島・廣島縣廿日市市宮島口1-11-5', mapQuery: 'Miyajimaguchi Ferry Terminal', note: '使用 JR Pass 可免費搭乘 JR 西日本宮島渡輪' },
+                { id: 'd2-2', time: '09:45', title: '嚴島神社 & 海上大鳥居', desc: '世界遺產日本三景之一，依潮汐欣賞海上或乾潮大鳥居・廣島縣廿日市市宮島町1-1', mapQuery: 'Itsukushima Shrine', note: '出發前先查好當日滿潮與乾潮時間' },
+                { id: 'd2-3', time: '12:00', title: '宮島表參道商店街美食', desc: '大啖現烤肥美廣島牡蠣、炸楓葉饅頭與伊都岐咖啡・廣島縣廿日市市宮島町', mapQuery: 'Miyajima Omotesando Shopping Street', note: '必吃牡蠣屋與紅葉堂炸楓葉饅頭' },
+                { id: 'd2-4', time: '14:00', title: '彌山纜車眺望瀨戶內海', desc: '搭兩段式纜車登獅子岩展望台，遠眺瀨戶內海群島絕景・廣島縣廿日市市宮島町紅葉谷公園', mapQuery: 'Miyajima Ropeway', note: '山上風大建議攜帶薄外套' },
+                { id: 'd2-5', time: '18:00', title: '晚餐：宮島名物穴子飯 (星鰻飯)', desc: '炭烤香氣十足的星鰻鋪滿熱飯，絕佳海島收尾・廣島縣廿日市市宮島口1-5-11', mapQuery: 'Anagomeshi Ueno Miyajimaguchi', note: '推薦宮島口「上野穴子飯」，也可外帶星鰻便當' }
               ]
             },
             {
               label: 'D3 (10/12)',
-              title: 'Day 3 · 宮島嚴島神社與彌山纜車',
+              title: 'Day 3 · 廣島和平公園 & 移動至倉敷夜遊',
               items: [
-                { id: 'd3-1', time: '09:00', title: '宮島口搭乘 JR 渡輪', desc: '10 分鐘航程欣賞海上大鳥居遠景・廣島縣廿日市市宮島口1-11-5', mapQuery: 'Miyajimaguchi Ferry Terminal', note: '上船站右側甲板拍海上鳥居最美' },
-                { id: 'd3-2', time: '10:00', title: '嚴島神社 & 海上大鳥居', desc: '日本三景之一，視潮汐時間走近大鳥居・廣島縣廿日市市宮島町1-1', mapQuery: 'Itsukushima Shrine', note: '出發前確認當日滿潮與乾潮時間' },
-                { id: 'd3-3', time: '12:30', title: '宮島表參道商店街美食', desc: '必吃炸紅葉饅頭、現烤牡蠣、星鰻飯 (穴子飯)・廣島縣廿日市市宮島町', mapQuery: 'Miyajima Omotesando Shopping Street', note: '上野穴子飯建議提前抽號碼牌' },
-                { id: 'd3-4', time: '14:30', title: '紅葉谷公園 & 彌山纜車', desc: '搭乘兩段式纜車俯瞰瀨戶內海多島美絕景・廣島縣廿日市市宮島町紅葉谷公園', mapQuery: 'Miyajima Ropeway', note: '傍晚搭渡輪返回廣島市區' }
+                { id: 'd3-1', time: '09:30', title: '廣島和平紀念公園 & 原爆圓頂館', desc: '世界文化遺產，漫步元安川畔與和平紀念資料館・廣島市中區大手町1-10', mapQuery: 'Atomic Bomb Dome Hiroshima', note: '從廣島駅搭路面電車 2 號或 6 號線直達' },
+                { id: 'd3-2', time: '11:30', title: '廣島紙鶴塔 (Orizuru Tower)', desc: '高空木造展望台俯瞰廣島市景，體驗摺紙鶴投入紙鶴牆・廣島市中區大手町1-2-1', mapQuery: 'Orizuru Tower Hiroshima', note: '頂樓微風露台拍照視角極佳' },
+                { id: 'd3-3', time: '14:30', title: '山陽新幹線往岡山 → 轉乘 JR 至倉敷', desc: '廣島駅搭新幹線約 40 分鐘到岡山，轉 JR 山陽本線 17 分鐘抵倉敷・岡山縣倉敷市阿知1-1-1', mapQuery: 'Kurashiki Station', note: '抵達後先至倉敷旅宿辦理入住' },
+                { id: 'd3-4', time: '18:30', title: '夜間漫步倉敷美觀地區 (點燈運河)', desc: '欣賞由照明大師設計的夜間景觀點燈，白壁倒映倉敷川・岡山縣倉敷市本町', mapQuery: 'Kurashiki Bikan Historical Quarter', note: '夜晚遊客較少，拍運河倒影超浪漫' }
               ]
             },
             {
               label: 'D4 (10/13)',
-              title: 'Day 4 · 返回福岡與太宰府天滿宮',
+              title: 'Day 4 · 倉敷美觀慢遊、遊船與 OUTLET 購物',
               items: [
-                { id: 'd4-1', time: '09:30', title: '廣島駅 → 博多駅 (山陽新幹線)', desc: '返回福岡，飯店寄放行李後前往太宰府・福岡市博多區博多駅中央街1-1', mapQuery: 'Hakata Station', note: '可在廣島駅買紅葉饅頭與檸檬蛋糕伴手禮' },
-                { id: 'd4-2', time: '11:30', title: '太宰府天滿宮 & 表參道', desc: '參拜學問之神、品嚐現烤梅枝餅・福岡縣太宰府市宰府4-7-1', mapQuery: 'Dazaifu Tenmangu', note: '必拍隈研吾設計星巴克木造概念店' },
-                { id: 'd4-3', time: '14:00', title: '九州國立博物館', desc: '流線型玻璃帷幕建築與九州亞洲文化展・福岡縣太宰府市石坂4-7-2', mapQuery: 'Kyushu National Museum', note: '可從太宰府天滿宮經彩虹隧道步行直達' },
-                { id: 'd4-4', time: '19:00', title: '博多牛腸鍋 (もつ鍋) 晚餐', desc: '享受道地福岡味噌牛腸鍋與明太子玉子燒・福岡市博多區博多駅南1-8-31', mapQuery: 'Hakata Motsunabe Yamanaka', note: '建議提前線上訂位' }
+                { id: 'd4-1', time: '09:30', title: '倉敷川遊船體驗 & 美觀老街散策', desc: '戴斗笠搭乘小舟沿柳樹運河悠遊，感受江戶白壁風情・岡山縣倉敷市中央1-4-8', mapQuery: 'Kurashiki River Boat Tour', note: '建議 09:00 先到倉敷館觀光案內所購票劃位' },
+                { id: 'd4-2', time: '11:00', title: '大原美術館 & 倉敷常春藤廣場', desc: '日本首座西洋美術館與紅磚爬滿常春藤的文創廣場・岡山縣倉敷市中央1-1-15', mapQuery: 'Ohara Museum of Art', note: '常春藤廣場內有紙膠帶專賣店與咖啡廳' },
+                { id: 'd4-3', time: '13:30', title: '倉敷牛仔褲街 & 文創雜貨', desc: '桃太郎牛仔褲發源地，必吃藍色丹寧霜淇淋與逛 mt 紙膠帶・岡山縣倉敷市中央1-10-11', mapQuery: 'Kurashiki Denim Street', note: '林源十郎商店頂樓可俯瞰老街屋瓦' },
+                { id: 'd4-4', time: '16:00', title: '三井 OUTLET PARK 倉敷 & Ario 倉敷', desc: '位於倉敷駅北口，日系品牌、運動用品與超市一次買齊・岡山縣倉敷市壽町12-3', mapQuery: 'Mitsui Outlet Park Kurashiki', note: '記得先到服務台領取外國旅客折價券' }
               ]
             },
             {
               label: 'D5 (10/14)',
-              title: 'Day 5 · 博多運河城 / LaLaport 鋼彈與返程',
+              title: 'Day 5 · 阿智神社、伴手禮採買與返台',
               items: [
-                { id: 'd5-1', time: '09:30', title: '博多運河城 & LaLaport 1:1 鋼彈', desc: '打卡 RX-93ff ν鋼彈實物大立像與最後補貨・福岡市博多區那珂6-23-1', mapQuery: 'LaLaport Fukuoka', note: '整點有鋼彈聲光演出，藥妝免稅一次買齊' },
-                { id: 'd5-2', time: '11:00', title: '前往福岡機場國際線辦理登機', desc: '逛免稅店採買努努雞、博多通りもん，準備搭乘 BR105 返台', mapQuery: 'Fukuoka Airport International Terminal', note: '最晚起飛前 2 小時抵達機場' }
+                { id: 'd5-1', time: '09:00', title: '阿智神社參拜與俯瞰美觀老街', desc: '登上鶴形山參拜，求取人氣「花纏守」並俯瞰白壁街景・岡山縣倉敷市本町12-1', mapQuery: 'Achi Shrine Kurashiki', note: '必買精緻紫藤花編織御守' },
+                { id: 'd5-2', time: '10:30', title: '伴手禮採買 (吉備糰子、橘子果凍、紙膠帶)', desc: '採買廣榮堂吉備糰子、倉敷布丁、橘子果凍與限定文創・岡山縣倉敷市本町', mapQuery: 'Kurashiki Bikan Historical Quarter', note: '果凍與布丁類需放託運行李' },
+                { id: 'd5-3', time: '12:30', title: 'JR 與新幹線返回廣島駅 → 轉乘機場巴士', desc: '倉敷搭車經岡山轉新幹線回廣島駅，再搭利木津巴士赴機場・廣島市南區松原町1-2', mapQuery: 'Hiroshima Station Shinkansen Entrance', note: '預留充裕轉乘時間，避免塞車' },
+                { id: 'd5-4', time: '15:30', title: '廣島機場辦理登機返台', desc: '最後採買廣島楓葉饅頭與檸檬伴手禮，搭機平安返台・廣島縣三原市本鄉町善入寺64-31', mapQuery: 'Hiroshima Airport', note: '確認護照與免稅單據收妥' }
               ]
             }
           ],
           rate: 0.215,
           expenses: [
-            { id: 'e1', name: '博多一雙拉麵晚餐', category: '餐飲', payer: '老公付', amount: 2400, currency: 'JPY', note: '現金付款' },
-            { id: 'e2', name: '山陽新幹線 (博多-廣島來回)', category: '交通', payer: '共同', amount: 18500, currency: 'JPY', note: 'JR Pass 指定席' },
-            { id: 'e3', name: '廣島燒村 + 烤牡蠣大餐', category: '餐飲', payer: '老婆付', amount: 3600, currency: 'JPY', note: '刷卡' }
+            { id: 'e1', name: '八昌廣島燒晚餐', category: '餐飲', payer: '老公付', amount: 2800, currency: 'JPY', note: '現金付款' },
+            { id: 'e2', name: 'JR 關西＆廣島周遊券', category: '交通', payer: '總共', amount: 34000, currency: 'JPY', note: '兩人份指定席' },
+            { id: 'e3', name: '倉敷川遊船與牛仔褲街點心', category: '門票', payer: '老婆付', amount: 2200, currency: 'JPY', note: '現金' }
           ],
           checklist: [
-            { id: 'c1', category: '重要證件與交通票券', text: '護照正本 (確認效期大於 6 個月)', done: true },
-            { id: 'c2', category: '重要證件與交通票券', text: 'Visit Japan Web 線上填寫並截圖 QR Code', done: false },
-            { id: 'c3', category: '重要證件與交通票券', text: 'JR Pass / 山陽新幹線車票與劃位確認', done: false },
-            { id: 'c4', category: '重要證件與交通票券', text: '西瓜卡 (Suica) / ICOCA 綁定 Apple Pay 儲值', done: true },
-            { id: 'c5', category: '衣物與個人用品', text: '好走的運動鞋 (宮島與太宰府步行多)', done: false },
-            { id: 'c6', category: '衣物與個人用品', text: '輕便防風外套與摺疊傘 (瀨戶內海海邊風大)', done: false },
-            { id: 'c7', category: '衣物與個人用品', text: '個人保養品、隱形眼鏡與盥洗用品', done: false },
-            { id: 'c8', category: '電子設備與網路', text: '日本 eSIM / 實體網卡安裝測試', done: false },
-            { id: 'c9', category: '電子設備與網路', text: '行動電源、充電線與多孔充電器', done: false },
-            { id: 'c10', category: '電子設備與網路', text: 'Google Maps 離線地圖下載 (福岡・廣島)', done: false },
-            { id: 'c11', category: '藥品與隨身小物', text: '常備藥品 (腸胃藥、止痛藥、宮島渡輪暈船藥)', done: false },
-            { id: 'c12', category: '藥品與隨身小物', text: '摺疊購物袋與隨身行李秤', done: false },
-            { id: 'c13', category: '藥品與隨身小物', text: '日幣現金、零錢包與海外高回饋信用卡', done: false },
-            { id: 'c14', category: '出國前確認事項', text: '查詢宮島嚴島神社當日滿潮 / 乾潮時間', done: false },
-            { id: 'c15', category: '出國前確認事項', text: '機票電子憑證與飯店訂房確認單備份', done: true },
-            { id: 'c16', category: '出國前確認事項', text: '旅平險與班機不便險投保完成', done: false }
+            { id: 'c1', category: '證件與票券', text: '護照正本 (確認效期大於 6 個月)', done: true },
+            { id: 'c2', category: '證件與票券', text: 'Visit Japan Web 線上填寫並截圖 QR Code', done: false },
+            { id: 'c3', category: '證件與票券', text: 'JR 關西＆廣島地區鐵路周遊券 / 新幹線車票', done: false },
+            { id: 'c4', category: '證件與票券', text: '旅平險與班機不便險保單電子檔', done: false },
+            { id: 'c5', category: '交通與網路', text: '日本 eSIM / 實體 SIM 卡安裝測試', done: false },
+            { id: 'c6', category: '交通與網路', text: 'Suica / ICOCA 西瓜卡綁定與儲值', done: true },
+            { id: 'c7', category: '交通與網路', text: '查詢宮島嚴島神社當日滿潮 / 乾潮時間', done: false },
+            { id: 'c8', category: '交通與網路', text: '確認廣島機場利木津巴士時刻表', done: false },
+            { id: 'c9', category: '穿搭與日用品', text: '好走的步行鞋 (宮島與倉敷美觀步行多)', done: false },
+            { id: 'c10', category: '穿搭與日用品', text: '薄外套與摺疊傘 (瀨戶內海與彌山風大)', done: false },
+            { id: 'c11', category: '穿搭與日用品', text: '常備藥品 (腸胃藥、止痛藥、暈船藥)', done: false },
+            { id: 'c12', category: '穿搭與日用品', text: '行動電源、充電線與多孔充電器', done: false },
+            { id: 'c13', category: '現金與支付', text: '日圓現金與零錢包 (老街與遊船常用現金)', done: false },
+            { id: 'c14', category: '現金與支付', text: '海外高回饋信用卡 (含實體卡與 Apple Pay)', done: false },
+            { id: 'c15', category: '預約與確認', text: '廣島與倉敷飯店訂房確認單備份', done: true },
+            { id: 'c16', category: '預約與確認', text: '倉敷川遊船與熱門餐廳預約時間確認', done: false }
           ]
         };
       }
@@ -618,7 +685,7 @@
             }
           }
         } catch (e) {}
-        return safeStorageGet(TRIP_ID_KEY) || 'fukuoka-hiroshima-2026';
+        return safeStorageGet(TRIP_ID_KEY) || 'hiroshima-kurashiki-2026';
       }
 
       function loadState() {
@@ -638,13 +705,13 @@
           ? parsed.expenses.map(e => ({
               ...e,
               currency: e.currency || (e.isForeign === false ? 'TWD' : 'JPY'),
-              payer: e.payer || '共同'
+              payer: (!e.payer || e.payer === '共同') ? '總共' : e.payer
             }))
           : def.expenses;
         const checklist = Array.isArray(parsed.checklist)
           ? parsed.checklist.map(c => ({
               ...c,
-              category: c.category || '出國前確認事項'
+              category: CHECKLIST_CATEGORIES.includes(c.category) ? c.category : '預約與確認'
             }))
           : def.checklist;
         return {
@@ -757,7 +824,7 @@
             setStatus('online', '已自動連線至專屬雲端 anwen-8b2fd');
           } catch (err) {
             console.warn('Firestore 寫入失敗，改用離線快取:', err);
-            setStatus('offline', '離線快取');
+            setStatus('offline', '離線快取模式');
           }
         }
 
@@ -782,18 +849,17 @@
                   }
                   setStatus('online', '已自動連線至專屬雲端 anwen-8b2fd');
                 } else {
-                  // 若雲端尚無此文件，自動將預設行程寫入初始化
                   pushImmediate(state);
                 }
               },
               (err) => {
                 console.warn('Firestore 監聽中斷，切換離線快取:', err);
-                setStatus('offline', '離線快取');
+                setStatus('offline', '離線快取模式');
               }
             );
           } catch (err) {
             console.warn('訂閱 Firestore 失敗:', err);
-            setStatus('offline', '離線快取');
+            setStatus('offline', '離線快取模式');
           }
         }
 
@@ -812,7 +878,7 @@
               subscribeTrip();
             } catch (err) {
               console.warn('Firebase 初始化失敗，切換離線快取:', err);
-              setStatus('offline', '離線快取');
+              setStatus('offline', '離線快取模式');
             }
           },
 
@@ -916,7 +982,7 @@
             <div class="card-minimal rounded-2xl p-4 space-y-2.5">
               <div class="flex items-start justify-between gap-2">
                 <div class="flex items-center gap-2">
-                  <span class="bg-theme-tint text-theme-primary text-[11px] font-bold px-2.5 py-0.5 rounded-lg">${escapeHtml(item.time || '--:--')}</span>
+                  <span class="bg-theme-tint text-theme-primary text-[11px] font-bold px-2.5 py-0.5 rounded-lg shrink-0">${escapeHtml(item.time || '--:--')}</span>
                   <h3 class="text-sm font-bold text-stone-800">${escapeHtml(item.title)}</h3>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
@@ -969,7 +1035,7 @@
         }
 
         const catTotals = {};
-        const payerTotals = { '老公付': 0, '老婆付': 0, '共同': 0 };
+        const payerTotals = { '老公付': 0, '老婆付': 0, '總共': 0 };
         let totalTwd = 0;
 
         state.expenses.forEach(item => {
@@ -977,7 +1043,8 @@
           const twd = amountToTwd(item.amount, curr, rate);
           totalTwd += twd;
           catTotals[item.category] = (catTotals[item.category] || 0) + twd;
-          const p = payerTotals.hasOwnProperty(item.payer) ? item.payer : '共同';
+          const normalizedPayer = item.payer === '共同' ? '總共' : item.payer;
+          const p = Object.prototype.hasOwnProperty.call(payerTotals, normalizedPayer) ? normalizedPayer : '總共';
           payerTotals[p] += twd;
         });
 
@@ -986,20 +1053,20 @@
         document.getElementById('total-jpy').textContent = `¥ ${totalJpy.toLocaleString()}`;
         document.getElementById('expense-count').textContent = `${state.expenses.length} 筆`;
 
-        // 老公付 / 老婆付 / 共同 分帳統計條
+        // 老公付 / 老婆付 / 總共 分帳統計條
         document.getElementById('payer-husband-twd').textContent = `NT$ ${Math.round(payerTotals['老公付']).toLocaleString()}`;
         document.getElementById('payer-wife-twd').textContent = `NT$ ${Math.round(payerTotals['老婆付']).toLocaleString()}`;
-        document.getElementById('payer-shared-twd').textContent = `NT$ ${Math.round(payerTotals['共同']).toLocaleString()}`;
+        document.getElementById('payer-total-twd').textContent = `NT$ ${Math.round(payerTotals['總共']).toLocaleString()}`;
 
         const payerBarEl = document.getElementById('payer-bar');
         if (totalTwd > 0) {
           const hPct = (payerTotals['老公付'] / totalTwd) * 100;
           const wPct = (payerTotals['老婆付'] / totalTwd) * 100;
-          const sPct = (payerTotals['共同'] / totalTwd) * 100;
+          const tPct = (payerTotals['總共'] / totalTwd) * 100;
           payerBarEl.innerHTML = `
             <div style="width:${hPct}%;background:#3b6978" title="老公付"></div>
             <div style="width:${wPct}%;background:#e07a5f" title="老婆付"></div>
-            <div style="width:${sPct}%;background:#a8a29e" title="共同"></div>
+            <div style="width:${tPct}%;background:#a8a29e" title="總共"></div>
           `;
         } else {
           payerBarEl.innerHTML = '';
@@ -1032,6 +1099,7 @@
         listEl.innerHTML = state.expenses.map(item => {
           const curr = item.currency || 'JPY';
           const twdVal = Math.round(amountToTwd(item.amount, curr, rate));
+          const displayPayer = (!item.payer || item.payer === '共同') ? '總共' : item.payer;
           return `
             <div class="card-minimal rounded-2xl p-3.5 flex items-center justify-between gap-2">
               <div class="min-w-0">
@@ -1039,7 +1107,7 @@
                   <span class="w-2 h-2 rounded-full shrink-0" style="background:${CATEGORY_COLORS[item.category] || '#999'}"></span>
                   <span class="text-sm font-bold text-stone-800 truncate">${escapeHtml(item.name)}</span>
                   <span class="text-[10px] bg-stone-100 text-stone-500 px-1.5 py-0.5 rounded-md">${escapeHtml(item.category)}</span>
-                  <span class="text-[10px] bg-theme-tint text-theme-primary px-1.5 py-0.5 rounded-md font-semibold">${escapeHtml(item.payer || '共同')}</span>
+                  <span class="text-[10px] bg-theme-tint text-theme-primary px-1.5 py-0.5 rounded-md font-semibold">${escapeHtml(displayPayer)}</span>
                 </div>
                 ${item.note ? `<p class="text-[11px] text-stone-400 mt-0.5 truncate">${escapeHtml(item.note)}</p>` : ''}
               </div>
@@ -1068,7 +1136,7 @@
         CHECKLIST_CATEGORIES.forEach(cat => { grouped[cat] = []; });
 
         state.checklist.forEach(item => {
-          const cat = grouped[item.category] ? item.category : '出國前確認事項';
+          const cat = grouped[item.category] ? item.category : '預約與確認';
           grouped[cat].push(item);
         });
 
@@ -1389,7 +1457,7 @@
 
         // 儲存旅程基本資訊
         document.getElementById('save-trip-meta-btn').addEventListener('click', () => {
-          state.meta.title = document.getElementById('set-title').value.trim() || '福岡・廣島 5天4夜';
+          state.meta.title = document.getElementById('set-title').value.trim() || '廣島・倉敷 5天4夜 旅遊行程';
           state.meta.dates = document.getElementById('set-dates').value.trim();
           state.meta.outDate = document.getElementById('set-out-date').value.trim();
           state.meta.outInfo = document.getElementById('set-out-info').value.trim();
@@ -1442,7 +1510,7 @@
 
         // 重設預設範例
         document.getElementById('reset-default-btn').addEventListener('click', () => {
-          openConfirm('確定要重設為福岡・廣島預設範例嗎？雲端上的現有修改將會被覆蓋。', () => {
+          openConfirm('確定要重設為廣島・倉敷預設範例嗎？雲端上的現有修改將會被覆蓋。', () => {
             state = getDefaultState();
             saveState();
             renderAll();
