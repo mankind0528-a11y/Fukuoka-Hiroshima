@@ -602,6 +602,17 @@
           🔍 搜尋 2026/12/12 14:23:16 以前的舊檔（雲端＋本機＋IndexedDB）
         </button>
 
+        <!-- 手動建立雲端還原點與防覆蓋保護盾狀態 -->
+        <div class="flex items-center justify-between gap-2 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2">
+          <div class="text-[10px] text-stone-500 leading-snug">
+            <strong class="text-emerald-500">🛡️ 防覆蓋保護盾已啟動</strong><br/>
+            每次編輯皆會自動留存雲端歷史版本，且禁止原始範例覆蓋自訂排程
+          </div>
+          <button type="button" id="manual-cloud-snapshot-btn" class="shrink-0 bg-theme-tint border border-theme text-theme-primary text-[11px] font-bold px-2.5 py-1.5 rounded-lg active:scale-95 transition">
+            📸 建立還原點
+          </button>
+        </div>
+
         <!-- 一鍵回復最近一次自訂排程快捷區（找到自訂排程時自動顯示） -->
         <div id="recovery-quick-restore-wrap" class="hidden bg-emerald-500/10 border border-emerald-500/40 rounded-xl p-3 space-y-2"></div>
 
@@ -964,6 +975,9 @@
       const ENGINE_PREF_KEY = 'hk_sync_engine_v6';
       const HISTORY_KEY = 'hk_trip_history_snapshots_v1';
       const CUSTOM_VAULT_KEY = 'hk_trip_custom_vault_v1';
+      const UI_PREF_KEY = 'hk_trip_ui_pref_v1_';
+      const DIRTY_KEY_PREFIX = 'hk_trip_dirty_v1_';
+      const LOCAL_TS_PREFIX = 'hk_trip_local_ts_v1_';
       const SESSION_CLIENT_ID = 'dev-' + Math.random().toString(36).slice(2, 10);
 
       // 內建用戶專屬 Firebase 設定（同時支援 Realtime Database 與 Cloud Firestore）
@@ -1622,38 +1636,85 @@
         return false;
       }
 
+      // 判斷一份資料是否包含任何使用者自訂修改（包含行程、飯店、航班、記帳或清單）
+      function isCustomAnyData(tripData) {
+        if (!tripData) return false;
+        if (isCustomItinerary(tripData)) return true;
+        const def = getDefaultState();
+        const m = tripData.meta || {};
+        if ((m.title || '') && m.title !== def.meta.title) return true;
+        if ((m.dates || '') && m.dates !== def.meta.dates) return true;
+        if ((m.outInfo || '') && m.outInfo !== def.meta.outInfo) return true;
+        if ((m.inInfo || '') && m.inInfo !== def.meta.inInfo) return true;
+        const hotels = toArraySafe(m.hotels);
+        if (hotels.length > 0 && JSON.stringify(hotels) !== JSON.stringify(def.meta.hotels)) return true;
+        const expenses = toArraySafe(tripData.expenses);
+        if (expenses.length !== def.expenses.length) return true;
+        const checklist = toArraySafe(tripData.checklist);
+        if (checklist.some(c => c && c.done) || checklist.length !== def.checklist.length) return true;
+        return false;
+      }
+
+      // 本機編輯旗標與最後更新時間戳（僅在真正編輯資料時標記，切換天數不會誤觸）
+      function getLocalDirty(tripId) {
+        try { return localStorage.getItem(DIRTY_KEY_PREFIX + tripId) === '1'; } catch (e) { return false; }
+      }
+      function setLocalDirty(tripId, isDirty) {
+        try { localStorage.setItem(DIRTY_KEY_PREFIX + tripId, isDirty ? '1' : '0'); } catch (e) {}
+      }
+      function getLocalUpdatedAt(tripId) {
+        try { return Number(localStorage.getItem(LOCAL_TS_PREFIX + tripId)) || 0; } catch (e) { return 0; }
+      }
+      function setLocalUpdatedAt(tripId, ts) {
+        try { if (ts > 0) localStorage.setItem(LOCAL_TS_PREFIX + tripId, String(ts)); } catch (e) {}
+      }
+      function loadUiPrefs(tripId) {
+        try {
+          const raw = localStorage.getItem(UI_PREF_KEY + tripId);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) { return null; }
+      }
+      function saveUiPrefs() {
+        try {
+          localStorage.setItem(UI_PREF_KEY + currentTripId, JSON.stringify({
+            activeDay: state.activeDay,
+            infoExpanded: state.infoExpanded
+          }));
+        } catch (e) {}
+      }
+
       function normalizeState(raw) {
         const def = getDefaultState();
-        const extracted = extractTripData(raw);
-        const parsed = (extracted && typeof extracted === 'object') ? extracted : ((raw && typeof raw === 'object') ? raw : {});
+        const parsed = (raw && typeof raw === 'object') ? raw : {};
 
-        // 合併天數並自動補上座標與車程預設
-        const parsedDays = toArraySafe(parsed.days);
-        const rawDays = parsedDays.length > 0 ? parsedDays : def.days;
-        const enrichedDays = rawDays.map((day, dIdx) => {
-          const fallbackDay = def.days[dIdx] || { id: 'd' + (dIdx + 1), label: 'D' + (dIdx + 1), title: 'Day ' + (dIdx + 1), items: [] };
-          const items = toArraySafe(day && day.items);
+        const rawDays = toArraySafe(parsed.days);
+        const baseDays = rawDays.length > 0 ? rawDays : def.days;
+        const enrichedDays = baseDays.map((day, dIdx) => {
+          const fallbackDay = def.days[dIdx] || { id: 'd' + (dIdx + 1), label: `D${dIdx + 1}`, title: `Day ${dIdx + 1}`, items: [] };
+          const rawItems = toArraySafe(day && day.items);
           return {
             id: (day && day.id) || fallbackDay.id,
             label: (day && day.label) || fallbackDay.label,
             title: (day && day.title) || fallbackDay.title,
-            items: items.map((item, iIdx) => {
-              const safeItem = item || {};
-              const matched = matchKnownPlace(safeItem);
+            items: rawItems.map((item, iIdx) => {
               const cleanItem = {
-                id: safeItem.id || ('act_' + dIdx + '_' + iIdx + '_' + Date.now()),
-                time: typeof safeItem.time === 'string' ? safeItem.time : '',
-                title: typeof safeItem.title === 'string' ? safeItem.title : '未命名行程',
-                desc: typeof safeItem.desc === 'string' ? safeItem.desc : '',
-                mapQuery: typeof safeItem.mapQuery === 'string' ? safeItem.mapQuery : (safeItem.title || ''),
-                note: typeof safeItem.note === 'string' ? safeItem.note : '',
-                transitToNext: typeof safeItem.transitToNext === 'string' ? safeItem.transitToNext : ''
+                id: (item && item.id) || `act_${dIdx}_${iIdx}_${Date.now()}`,
+                time: typeof (item && item.time) === 'string' ? item.time : '',
+                title: typeof (item && item.title) === 'string' ? item.title : '未命名行程',
+                desc: typeof (item && item.desc) === 'string' ? item.desc : '',
+                mapQuery: typeof (item && item.mapQuery) === 'string' ? item.mapQuery : ((item && item.title) || ''),
+                note: typeof (item && item.note) === 'string' ? item.note : '',
+                transitToNext: typeof (item && item.transitToNext) === 'string' ? item.transitToNext : ''
               };
-              const latNum = typeof safeItem.lat === 'number' && !isNaN(safeItem.lat) ? safeItem.lat : (matched ? matched.lat : null);
-              const lngNum = typeof safeItem.lng === 'number' && !isNaN(safeItem.lng) ? safeItem.lng : (matched ? matched.lng : null);
-              if (latNum !== null && lngNum !== null) {
-                cleanItem.lat = latNum;
-                cleanItem.lng = lngNum;
+              if (typeof (item && item.lat) === 'number' && typeof (item && item.lng) === 'number') {
+                cleanItem.lat = item.lat;
+                cleanItem.lng = item.lng;
+              } else {
+                const matched = matchKnownPlace(cleanItem);
+                if (matched) {
+                  cleanItem.lat = matched.lat;
+                  cleanItem.lng = matched.lng;
+                }
               }
               return cleanItem;
             })
@@ -1760,48 +1821,82 @@
       let isPristineDefault = true;
 
       function loadLocalState(tripId) {
+        const uiPrefs = loadUiPrefs(tripId);
+        const applyPrefs = (obj) => {
+          if (uiPrefs && typeof uiPrefs === 'object') {
+            if (typeof uiPrefs.activeDay === 'number' && uiPrefs.activeDay >= 0 && uiPrefs.activeDay < obj.days.length) {
+              obj.activeDay = uiPrefs.activeDay;
+            }
+            if (typeof uiPrefs.infoExpanded === 'boolean') {
+              obj.infoExpanded = uiPrefs.infoExpanded;
+            }
+          }
+          return obj;
+        };
+
         try {
+          const candidates = [];
+          const pushLocalCand = (data, ts, priority) => {
+            if (!data) return;
+            const norm = normalizeState(data);
+            candidates.push({
+              norm,
+              isCustomItin: isCustomItinerary(norm),
+              isCustomAny: isCustomAnyData(norm),
+              ts: Number(ts) || 0,
+              priority
+            });
+          };
+
+          // 1. 讀取目前 Trip ID 本機快取
           const raw = localStorage.getItem(STORAGE_PREFIX + tripId);
           if (raw) {
-            const norm = normalizeState(JSON.parse(raw));
-            if (isCustomItinerary(norm)) {
-              isPristineDefault = false;
-              CustomVault.record('啟動自動封存本機自訂排程', norm);
-              return norm;
-            }
-            // 若目前 key 只是原始範例，優先檢查本機保險箱與其他舊版快取是否有自訂排程可自動接續
-            const vaultList = CustomVault.list().filter(v => !v.tripId || v.tripId === tripId);
-            if (vaultList.length > 0) {
-              isPristineDefault = false;
-              return normalizeState(vaultList[0].data);
-            }
-            isPristineDefault = false;
-            return norm;
+            const parsed = JSON.parse(raw);
+            pushLocalCand(parsed, getLocalUpdatedAt(tripId) || (parsed && parsed.updatedAt), 3);
           }
-          // 若新版 key 尚無資料，依序檢查保險箱與同瀏覽器所有 localStorage 舊版排程資料
-          const vaultList = CustomVault.list();
-          if (vaultList.length > 0) {
-            isPristineDefault = false;
-            return normalizeState(vaultList[0].data);
-          }
+
+          // 2. 讀取本機自訂排程保險箱
+          CustomVault.list()
+            .filter(v => !v.tripId || v.tripId === tripId)
+            .slice(0, 5)
+            .forEach(v => pushLocalCand(v.data, v.savedAt, 2));
+
+          // 3. 掃描瀏覽器所有舊版快取 key，避免換版時漏抓舊排程
           for (let i = 0; i < localStorage.length; i++) {
             const k = localStorage.key(i);
-            if (!k || k === HISTORY_KEY || k === CUSTOM_VAULT_KEY || k === TRIP_ID_KEY || k === ENGINE_PREF_KEY) continue;
+            if (!k || k === STORAGE_PREFIX + tripId || k === HISTORY_KEY || k === CUSTOM_VAULT_KEY || k === TRIP_ID_KEY || k === ENGINE_PREF_KEY || k.startsWith(UI_PREF_KEY) || k.startsWith(DIRTY_KEY_PREFIX) || k.startsWith(LOCAL_TS_PREFIX)) continue;
             try {
-              const candidate = extractTripData(JSON.parse(localStorage.getItem(k)));
-              if (candidate && isCustomItinerary(candidate)) {
-                isPristineDefault = false;
-                const norm = normalizeState(candidate);
-                CustomVault.record('自動繼承舊版快取排程', norm);
-                return norm;
+              const parsed = JSON.parse(localStorage.getItem(k));
+              const extracted = extractTripData(parsed);
+              if (extracted && isCustomItinerary(extracted)) {
+                pushLocalCand(extracted, (parsed && parsed.updatedAt) || 0, 1);
               }
             } catch (ignore) {}
+          }
+
+          if (candidates.length > 0) {
+            // 優先順序：含自訂排程 > 含任何自訂資料 > 最新更新時間 > 目前 key
+            candidates.sort((a, b) => {
+              if (a.isCustomItin !== b.isCustomItin) return a.isCustomItin ? -1 : 1;
+              if (a.isCustomAny !== b.isCustomAny) return a.isCustomAny ? -1 : 1;
+              if (b.ts !== a.ts) return b.ts - a.ts;
+              return b.priority - a.priority;
+            });
+
+            const best = candidates[0];
+            if (best.isCustomAny) {
+              isPristineDefault = false;
+              if (best.isCustomItin) {
+                CustomVault.record('啟動自動保護本機自訂排程', best.norm);
+              }
+              return applyPrefs(best.norm);
+            }
           }
         } catch (e) {
           console.warn('讀取本機快取失敗:', e);
         }
         isPristineDefault = true;
-        return getDefaultState();
+        return applyPrefs(getDefaultState());
       }
 
       let state = loadLocalState(currentTripId);
@@ -1817,14 +1912,16 @@
       let syncDebounceTimer = null;
       let lastAutoSnapTs = 0;
       function saveState(immediateCloud = false, snapReason = '', allowDefaultOverwrite = false) {
+        const now = Date.now();
         isPristineDefault = false;
+        setLocalDirty(currentTripId, true);
+        setLocalUpdatedAt(currentTripId, now);
         CloudSync.pendingLocalPush = true;
         CloudSync.pendingPushReason = snapReason || '自動編輯同步';
-        const now = Date.now();
         if (isCustomItinerary(state)) {
           CustomVault.record(snapReason || '編輯自訂排程', state);
         }
-        if (snapReason || now - lastAutoSnapTs > 60000) {
+        if (snapReason || now - lastAutoSnapTs > 20000) {
           HistoryManager.record(snapReason || '自動編輯快照', state);
           lastAutoSnapTs = now;
         }
@@ -1838,7 +1935,7 @@
           syncDebounceTimer = setTimeout(() => {
             syncDebounceTimer = null;
             CloudSync.push(state, false, snapReason || '自動編輯同步', allowDefaultOverwrite);
-          }, 300);
+          }, 350);
         }
       }
 
@@ -1916,6 +2013,9 @@
         connectStartedAt: 0,
         initialHydrationTs: 0,
         initialHydrationCustom: false,
+        lastKnownCloudTs: 0,
+        lastKnownCloudCustom: false,
+        lastArchivedCloudTs: 0,
         retryTimer: null,
         pollTimer: null,
         lifecycleBound: false,
@@ -2109,13 +2209,21 @@
 
           const incomingCustom = isCustomItinerary(extracted);
           const localCustom = !isPristineDefault && isCustomItinerary(state);
+          const localDirty = getLocalDirty(currentTripId);
+          const localTs = getLocalUpdatedAt(currentTripId);
           const inInitialWindow = isInitialEvent && (Date.now() - this.connectStartedAt < 5000);
 
-          // 🛡️ 核心保護盾：若本機已有使用者親手修改的自訂排程，絕不讓雲端的「原始範例排程」覆蓋回來
+          // 🛡️ 核心保護盾 1：若本機已有使用者親手修改的自訂排程，絕不讓雲端的「原始範例排程」覆蓋回來
           if (localCustom && !incomingCustom) {
             CustomVault.record('攔截雲端原始範例覆蓋前自動保護', state);
             this.seenRevKeys.add(revKey);
             this.markSyncedTime('已保護自訂排程');
+            return false;
+          }
+
+          // 🛡️ 核心保護盾 2：若本機有尚未上傳的更新版自訂排程，不讓較舊的雲端檔反向覆蓋
+          if (localDirty && localCustom && tsInfo.ts > 0 && localTs > tsInfo.ts + 1500) {
+            this.seenRevKeys.add(revKey);
             return false;
           }
 
@@ -2139,8 +2247,12 @@
           if (tsInfo.ts > this.initialHydrationTs) {
             this.initialHydrationTs = tsInfo.ts;
           }
+          if (tsInfo.ts > this.lastKnownCloudTs) {
+            this.lastKnownCloudTs = tsInfo.ts;
+          }
           if (incomingCustom) {
             this.initialHydrationCustom = true;
+            this.lastKnownCloudCustom = true;
           }
 
           // 若本機原本有自訂行程且將被遠端更新，先自動留一份本機保險箱與時光機備份
@@ -2165,7 +2277,10 @@
           if (incomingCustom) {
             CustomVault.record('雲端同步自訂排程封存', state);
           }
-          isPristineDefault = false;
+          isPristineDefault = !isCustomAnyData(state);
+          setLocalDirty(currentTripId, false);
+          if (tsInfo.ts > 0) setLocalUpdatedAt(currentTripId, tsInfo.ts);
+          this.pendingLocalPush = false;
           this.hasHydrated = true;
           saveLocalState();
           renderAll();
@@ -2190,6 +2305,9 @@
           this.setStatus('loading', '連線中...', '連線偵測中...', '');
 
           try {
+            // 先進行一次快速雙庫 HTTPS 讀取比對，確保任何一個資料庫的最新自訂排程都會優先載入
+            await this.pullLatest(true, true);
+
             const { dbMod, fsMod } = await this.ensureSDK();
             const safeTripId = String(tripId || 'hiroshima-kurashiki-2027').replace(/[.#$\[\]\/]/g, '_');
 
@@ -2218,12 +2336,9 @@
                   resolve(true);
                 }
                 const val = snap.val();
-                const applied = this.applyIncomingCloudData(val, 'rtdb', isFirst);
+                this.applyIncomingCloudData(val, 'rtdb', isFirst);
                 if (isFirst) {
                   this.hasHydrated = true;
-                  if (!applied && !isPristineDefault) {
-                    this.pendingLocalPush = true;
-                  }
                 }
               }, (err) => {
                 if (!settled) {
@@ -2265,12 +2380,9 @@
                   resolve(true);
                 }
                 const val = snap.exists() ? snap.data() : null;
-                const applied = this.applyIncomingCloudData(val, 'firestore', isFirst);
+                this.applyIncomingCloudData(val, 'firestore', isFirst);
                 if (isFirst) {
                   this.hasHydrated = true;
-                  if (!applied && !isPristineDefault) {
-                    this.pendingLocalPush = true;
-                  }
                 }
               }, (err) => {
                 if (!settled) {
@@ -2299,12 +2411,17 @@
 
             if (anyFulfilled) {
               this.setStatus('online', '雲端即時同步中', this.getEngineLabel(), '');
-              if (this.pendingLocalPush && !isPristineDefault) {
-                this.push(state, true, this.pendingPushReason || '連線後補傳');
+              // 只有在「本機確實有使用者尚未上傳的修改」時才補傳，絕不因某個資料庫是空的就自動推舊檔覆蓋！
+              const localDirty = getLocalDirty(currentTripId);
+              const localTs = getLocalUpdatedAt(currentTripId);
+              if (localDirty && !isPristineDefault && isCustomAnyData(state) && localTs >= this.lastKnownCloudTs) {
+                this.push(state, true, this.pendingPushReason || '離線編輯補傳');
+              } else {
+                this.pendingLocalPush = false;
               }
             } else {
               // SDK 雙軌皆失敗時，改用 HTTPS REST 立即拉取作為備援
-              const restPull = await this.pullLatest(true);
+              const restPull = await this.pullLatest(true, true);
               if (restPull && restPull.found) {
                 this.setStatus('online', '雲端同步中 (REST)', 'HTTPS 直連備援', '');
               } else {
@@ -2322,6 +2439,36 @@
           }
         },
 
+        // 檢查雙資料庫目前雲端現行檔（作為寫入前的雙重防覆蓋依據）
+        async fetchExistingCloudBest(safeTripId) {
+          const found = [];
+          const [rRes, fRes] = await Promise.allSettled([
+            this.restFetchRTDB('trips/' + safeTripId, 4000),
+            this.restFetchFirestore('trips/' + encodeURIComponent(safeTripId), 4000)
+          ]);
+          if (rRes.status === 'fulfilled' && rRes.value && rRes.value.ok && rRes.value.data) {
+            const ext = extractTripData(rRes.value.data);
+            if (ext) {
+              const tsInfo = extractTimestampInfo(rRes.value.data, ext, 0);
+              found.push({ source: 'rtdb', raw: rRes.value.data, ext, norm: normalizeState(ext), ts: tsInfo.ts, isCustom: isCustomItinerary(ext) });
+            }
+          }
+          if (fRes.status === 'fulfilled' && fRes.value && fRes.value.ok && fRes.value.data) {
+            const decoded = decodeFirestoreDocument(fRes.value.data);
+            const ext = decoded ? extractTripData(decoded) : null;
+            if (ext) {
+              const tsInfo = extractTimestampInfo(decoded, ext, 0);
+              found.push({ source: 'firestore', raw: decoded, ext, norm: normalizeState(ext), ts: tsInfo.ts, isCustom: isCustomItinerary(ext) });
+            }
+          }
+          if (found.length === 0) return null;
+          found.sort((a, b) => {
+            if (a.isCustom !== b.isCustom) return a.isCustom ? -1 : 1;
+            return b.ts - a.ts;
+          });
+          return found[0];
+        },
+
         async push(dataToSave, force = false, reason = '', allowDefaultOverwrite = false) {
           const safeTripId = String(currentTripId || 'hiroshima-kurashiki-2027').replace(/[.#$\[\]\/]/g, '_');
           let targetData = dataToSave;
@@ -2331,14 +2478,13 @@
             CustomVault.record(reason || '雲端上傳前封存', targetData);
           }
 
-          // 🛡️ 出站保護盾：避免某台只載入「原始範例」的裝置改了飯店或主題後，把雲端辛苦排好的自訂行程蓋掉
-          if (!pushingCustom && !allowDefaultOverwrite) {
-            try {
-              const rCheck = await this.restFetchRTDB('trips/' + safeTripId, 4500);
-              const existingExt = rCheck.ok ? extractTripData(rCheck.data) : null;
-              if (existingExt && isCustomItinerary(existingExt)) {
+          // 🛡️ 出站雙重保護盾：同時檢查 RTDB 與 Firestore，絕不允許「原始範例」覆蓋「自訂排程」，且覆蓋前自動留存舊版雲端歷史
+          try {
+            const existingBest = await this.fetchExistingCloudBest(safeTripId);
+            if (existingBest) {
+              if (!pushingCustom && !allowDefaultOverwrite && existingBest.isCustom) {
                 const merged = normalizeState(targetData);
-                merged.days = normalizeState(existingExt).days;
+                merged.days = existingBest.norm.days;
                 targetData = merged;
                 state = merged;
                 CustomVault.record('自動合併並保護雲端自訂排程', merged);
@@ -2346,30 +2492,50 @@
                 renderAll();
                 showToast('🛡️ 已自動保護雲端自訂排程不被原始範例覆蓋');
               }
-            } catch (ignoreCheck) {}
-          }
+              // 若雲端原本就有自訂排程且尚未封存，覆蓋前先自動備份進雲端歷史與保險箱
+              const prevTs = existingBest.ts || (Date.now() - 1000);
+              if (existingBest.isCustom && prevTs !== this.lastArchivedCloudTs) {
+                this.lastArchivedCloudTs = prevTs;
+                const archiveEnv = {
+                  payload: sanitizeForCloud(existingBest.norm),
+                  updatedAt: prevTs,
+                  updatedBy: (existingBest.raw && existingBest.raw.updatedBy) || 'auto-archive',
+                  reason: '覆蓋前雲端自動保留舊版',
+                  isCustom: true
+                };
+                this.restPutRTDB(`trips/_history/${safeTripId}/${prevTs}`, archiveEnv, 5000).catch(() => {});
+                this.restPutRTDB(`trips/_custom_vault/${safeTripId}/${prevTs}`, archiveEnv, 5000).catch(() => {});
+              }
+            }
+          } catch (ignoreCheck) {}
 
           const cleanPayload = sanitizeForCloud(targetData);
           const now = Date.now();
+          const isCustomNow = isCustomItinerary(cleanPayload);
           const envelope = {
             payload: cleanPayload,
             updatedAt: now,
             updatedBy: SESSION_CLIENT_ID,
             reason: reason || '自動同步',
-            isCustom: isCustomItinerary(cleanPayload)
+            isCustom: isCustomNow
           };
 
           // 若 SDK 尚未連上，改以 HTTPS REST 立即直連上傳，不讓修改卡在本機
           if (!this.sdk || this.activeEngines.size === 0) {
             this.pendingLocalPush = true;
             this.pendingPushReason = reason || '離線變更補傳';
-            if (force || isCustomItinerary(cleanPayload)) {
+            if (force || isCustomNow) {
               const restOk = await this.restPutRTDB('trips/' + safeTripId, envelope);
               if (restOk.ok) {
                 this.lastPushTs = now;
+                this.lastKnownCloudTs = now;
+                this.lastKnownCloudCustom = isCustomNow;
                 this.seenRevKeys.add(`${SESSION_CLIENT_ID}_${now}`);
                 this.pendingLocalPush = false;
-                if (isCustomItinerary(cleanPayload)) {
+                setLocalDirty(currentTripId, false);
+                setLocalUpdatedAt(currentTripId, now);
+                this.restPutRTDB(`trips/_history/${safeTripId}/${now}`, envelope).catch(() => {});
+                if (isCustomNow) {
                   this.restPutRTDB(`trips/_custom_vault/${safeTripId}/${now}`, envelope).catch(() => {});
                 }
                 this.setStatus('online', '雲端即時同步中 (REST)', 'RTDB HTTPS 直連', '');
@@ -2422,7 +2588,12 @@
               const restFallback = await this.restPutRTDB('trips/' + safeTripId, envelope);
               if (restFallback.ok) {
                 this.pendingLocalPush = false;
-                if (isCustomItinerary(cleanPayload)) {
+                this.lastKnownCloudTs = now;
+                this.lastKnownCloudCustom = isCustomNow;
+                setLocalDirty(currentTripId, false);
+                setLocalUpdatedAt(currentTripId, now);
+                this.restPutRTDB(`trips/_history/${safeTripId}/${now}`, envelope).catch(() => {});
+                if (isCustomNow) {
                   this.restPutRTDB(`trips/_custom_vault/${safeTripId}/${now}`, envelope).catch(() => {});
                 }
                 this.setStatus('online', '雲端即時同步中 (REST)', 'RTDB HTTPS 直連', '');
@@ -2435,10 +2606,13 @@
 
             this.pendingLocalPush = false;
             this.pendingPushReason = '';
+            this.lastKnownCloudTs = now;
+            this.lastKnownCloudCustom = isCustomNow;
+            setLocalDirty(currentTripId, false);
+            setLocalUpdatedAt(currentTripId, now);
 
-            // 同步寫入「雲端時間點歷史備份」與「💎 雲端自訂排程保險箱」
-            const isCustomNow = isCustomItinerary(cleanPayload);
-            const shouldRecordCloudHistory = force || Boolean(reason) || (now - (this.lastHistoryPushTs || 0) > 90000);
+            // 同步寫入「雲端時間點歷史備份」與「💎 雲端自訂排程保險箱」（間隔縮短為 15 秒，關鍵修改立即寫入）
+            const shouldRecordCloudHistory = force || Boolean(reason) || (now - (this.lastHistoryPushTs || 0) > 15000);
             if (shouldRecordCloudHistory || isCustomNow) {
               if (shouldRecordCloudHistory) this.lastHistoryPushTs = now;
               succeeded.forEach(s => {
@@ -2471,7 +2645,7 @@
         },
 
         // 主動從雲端直接拉取最新資料（同時使用 SDK + HTTPS REST，徹底克服抓不到雲端資料問題）
-        async pullLatest(silent = false) {
+        async pullLatest(silent = false, isInitialHydration = false) {
           if (this.isPulling) return { updated: false, found: false };
           this.isPulling = true;
           try {
@@ -2541,9 +2715,12 @@
             });
 
             const best = candidates[0];
+            if (best.ts > this.lastKnownCloudTs) this.lastKnownCloudTs = best.ts;
+            if (best.isCustom) this.lastKnownCloudCustom = true;
+
             const revKey = this.buildRevKey(best.val, best.ext, best.ts);
             const alreadySeen = this.seenRevKeys.has(revKey);
-            const applied = this.applyIncomingCloudData(best.val, best.source, false);
+            const applied = this.applyIncomingCloudData(best.val, best.source, isInitialHydration);
 
             if (!silent) {
               if (applied && !alreadySeen) {
@@ -2592,15 +2769,23 @@
           });
 
           window.addEventListener('pagehide', flushPendingPush);
+        // 航班與旅宿卡片收合（僅儲存 UI 偏好，不寫入行程資料快取）
+        document.getElementById('toggle-info-btn').addEventListener('click', () => {
+          state.infoExpanded = !state.infoExpanded;
+          renderTripMeta();
+          saveUiPrefs();
+        });
 
-          window.addEventListener('online', () => {
-            if (this.activeEngines.size === 0 && !this.isConnecting) {
-              this.connect(currentTripId);
-            } else {
-              this.pullLatest(true);
-              flushPendingPush();
-            }
-          });
+        // D1 ~ D6 日期切換與左右滑動控制（僅儲存 UI 偏好，不污染行程快取）
+        const dayPillsEl = document.getElementById('day-pills');
+        dayPillsEl.addEventListener('click', (e) => {
+          const pill = e.target.closest('[data-day-index]');
+          if (!pill) return;
+          state.activeDay = Number(pill.getAttribute('data-day-index'));
+          renderDayPills();
+          renderTimeline();
+          saveUiPrefs();
+        });
 
           clearInterval(this.pollTimer);
           this.pollTimer = setInterval(() => {
@@ -3867,20 +4052,21 @@
             items[idx - 1] = items[idx];
             items[idx] = temp;
             renderTimeline();
-            saveState();
+            saveState(true, '調整行程順序');
           } else if (action === 'move-down' && idx < items.length - 1) {
             const temp = items[idx + 1];
             items[idx + 1] = items[idx];
             items[idx] = temp;
             renderTimeline();
-            saveState();
+            saveState(true, '調整行程順序');
           } else if (action === 'edit') {
             openActivityModal(idx);
           } else if (action === 'delete') {
-            openConfirm(`確定要刪除「${items[idx].title}」嗎？`, () => {
+            const delTitle = items[idx].title;
+            openConfirm(`確定要刪除「${delTitle}」嗎？`, () => {
               items.splice(idx, 1);
               renderTimeline();
-              saveState();
+              saveState(true, '刪除行程：' + delTitle);
               showToast('已刪除行程');
             });
           } else if (action === 'focus-map') {
@@ -3933,16 +4119,19 @@
           if (idxStr !== '' && items[Number(idxStr)]) {
             items[Number(idxStr)] = newData;
             showToast('已更新行程');
+            closeActivityModal();
+            renderTimeline();
+            saveState(true, '編輯行程：' + title);
           } else {
             items.push(newData);
             showToast('已新增行程');
+            closeActivityModal();
+            renderTimeline();
+            saveState(true, '新增行程：' + title);
           }
-          closeActivityModal();
-          renderTimeline();
-          saveState();
         });
 
-        // 站間車程 Modal
+        // 站間車程時間 Modal
         document.getElementById('close-transit-modal-btn').addEventListener('click', closeTransitModal);
         document.getElementById('cancel-transit-modal-btn').addEventListener('click', closeTransitModal);
         document.getElementById('transit-preset-btns').addEventListener('click', (e) => {
@@ -3958,13 +4147,21 @@
           if (!isNaN(idx) && items[idx]) {
             items[idx].transitToNext = document.getElementById('transit-input').value.trim();
             renderTimeline();
-            saveState();
+            saveState(true, '更新車程時間');
             showToast('已更新車程時間');
           }
           closeTransitModal();
         });
 
-        // 地圖雙模式切換、站點膠囊與 Google 完整路徑按鈕
+        // 確認對話框 Modal
+        document.getElementById('confirm-cancel-btn').addEventListener('click', closeConfirm);
+        document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+          const cb = confirmCallback;
+          closeConfirm();
+          if (typeof cb === 'function') cb();
+        });
+
+        // 地圖雙模式切換、站點定位與開啟 Google Maps 完整多點路徑
         document.getElementById('map-mode-leaflet').addEventListener('click', () => switchMapMode('leaflet'));
         document.getElementById('map-mode-google').addEventListener('click', () => switchMapMode('google'));
         document.getElementById('day-map-stop-pills').addEventListener('click', (e) => {
@@ -3974,45 +4171,52 @@
         });
         document.getElementById('open-google-route-btn').addEventListener('click', openGoogleMultiStopRoute);
 
-        // 確認對話框
-        document.getElementById('confirm-cancel-btn').addEventListener('click', closeConfirm);
-        document.getElementById('confirm-ok-btn').addEventListener('click', () => {
-          const cb = confirmCallback;
-          closeConfirm();
-          if (typeof cb === 'function') cb();
-        });
-
-        // 匯率雙向換算
+        // 匯率雙向換算與自訂匯率
+        const rateInput = document.getElementById('custom-rate-input');
         const calcJpy = document.getElementById('calc-jpy');
         const calcTwd = document.getElementById('calc-twd');
         const calcUsd = document.getElementById('calc-usd');
         const calcKrw = document.getElementById('calc-krw');
 
-        function updateFromTwd(twdVal, skipEl) {
-          if (isNaN(twdVal) || twdVal === 0) {
-            [calcJpy, calcTwd, calcUsd, calcKrw].forEach(el => { if (el !== skipEl) el.value = ''; });
+        function syncCalculatorFromTwd(twdVal, skipEl) {
+          if (!(twdVal >= 0) || isNaN(twdVal)) {
+            if (skipEl !== calcJpy) calcJpy.value = '';
+            if (skipEl !== calcTwd) calcTwd.value = '';
+            if (skipEl !== calcUsd) calcUsd.value = '';
+            if (skipEl !== calcKrw) calcKrw.value = '';
             return;
           }
+          if (skipEl !== calcJpy) calcJpy.value = state.exchangeRate > 0 ? Math.round(twdVal / state.exchangeRate) : '';
           if (skipEl !== calcTwd) calcTwd.value = Math.round(twdVal * 10) / 10;
-          if (skipEl !== calcJpy) calcJpy.value = Math.round(twdVal / state.exchangeRate);
-          if (skipEl !== calcUsd) calcUsd.value = Math.round((twdVal / CURRENCY_TO_TWD.USD) * 100) / 100;
+          if (skipEl !== calcUsd) calcUsd.value = (twdVal / CURRENCY_TO_TWD.USD).toFixed(2);
           if (skipEl !== calcKrw) calcKrw.value = Math.round(twdVal / CURRENCY_TO_TWD.KRW);
         }
 
-        calcJpy.addEventListener('input', () => updateFromTwd(Number(calcJpy.value) * state.exchangeRate, calcJpy));
-        calcTwd.addEventListener('input', () => updateFromTwd(Number(calcTwd.value), calcTwd));
-        calcUsd.addEventListener('input', () => updateFromTwd(Number(calcUsd.value) * CURRENCY_TO_TWD.USD, calcUsd));
-        calcKrw.addEventListener('input', () => updateFromTwd(Number(calcKrw.value) * CURRENCY_TO_TWD.KRW, calcKrw));
-
-        document.getElementById('custom-rate-input').addEventListener('change', (e) => {
-          const r = Number(e.target.value);
-          if (r > 0) {
-            state.exchangeRate = r;
+        rateInput.addEventListener('change', () => {
+          const val = Number(rateInput.value);
+          if (val > 0) {
+            state.exchangeRate = val;
             renderExpenses();
-            if (calcJpy.value) updateFromTwd(Number(calcJpy.value) * state.exchangeRate, calcJpy);
+            if (calcJpy.value) syncCalculatorFromTwd(Number(calcJpy.value) * state.exchangeRate, calcJpy);
             saveState();
             showToast('已更新日圓匯率');
           }
+        });
+        calcJpy.addEventListener('input', () => {
+          const v = calcJpy.value === '' ? NaN : Number(calcJpy.value);
+          syncCalculatorFromTwd(v * state.exchangeRate, calcJpy);
+        });
+        calcTwd.addEventListener('input', () => {
+          const v = calcTwd.value === '' ? NaN : Number(calcTwd.value);
+          syncCalculatorFromTwd(v, calcTwd);
+        });
+        calcUsd.addEventListener('input', () => {
+          const v = calcUsd.value === '' ? NaN : Number(calcUsd.value);
+          syncCalculatorFromTwd(v * CURRENCY_TO_TWD.USD, calcUsd);
+        });
+        calcKrw.addEventListener('input', () => {
+          const v = calcKrw.value === '' ? NaN : Number(calcKrw.value);
+          syncCalculatorFromTwd(v * CURRENCY_TO_TWD.KRW, calcKrw);
         });
 
         // 新增與刪除記帳
@@ -4036,7 +4240,7 @@
           document.getElementById('exp-amount').value = '';
           document.getElementById('exp-note').value = '';
           renderExpenses();
-          saveState();
+          saveState(true, '新增記帳：' + name);
           showToast('已記錄一筆消費');
         });
 
@@ -4165,19 +4369,20 @@
         document.getElementById('apply-trip-id-btn').addEventListener('click', () => {
           const newId = document.getElementById('settings-trip-id-input').value.trim();
           if (!newId) {
-            showToast('請輸入有效的共用行程代碼');
+            showToast('請輸入有效的行程代碼');
             return;
           }
           currentTripId = newId;
-          try { localStorage.setItem(TRIP_ID_KEY, currentTripId); } catch (err) {}
+          try { localStorage.setItem(TRIP_ID_KEY, currentTripId); } catch (e) {}
           state = loadLocalState(currentTripId);
           renderAll();
           applyCustomAppearance();
           CloudSync.connect(currentTripId);
-          showToast('已切換共用行程代碼：' + currentTripId);
+          showToast('已切換行程代碼：' + currentTripId);
         });
 
         document.getElementById('force-pull-btn').addEventListener('click', async () => {
+          showToast('⬇️ 正在向雲端拉取最新資料...');
           if (CloudSync.activeEngines.size === 0) {
             await CloudSync.connect(currentTripId);
           }
@@ -4185,29 +4390,58 @@
         });
 
         document.getElementById('force-sync-btn').addEventListener('click', async () => {
+          showToast('⬆️ 正在強制上傳本機進度...');
           const ok = await CloudSync.push(state, true, '手動強制上傳');
           if (ok) {
-            showToast('✅ 已強制上傳最新資料並建立雲端時間點');
+            showToast('✅ 已強制上傳至雲端並建立備份！');
           } else {
-            showToast('❌ 上傳失敗，請先點「一鍵檢測」查看原因');
+            showToast('❌ 上傳失敗，請點擊上方「一鍵檢測」確認權限');
           }
         });
 
-        // 儲存旅程、航班與旅宿資訊
-        document.getElementById('save-trip-meta-btn').addEventListener('click', () => {
+        // 儲存旅程、航班與旅宿資訊（先向雲端確認最新排程，確保只更新飯店與航班、絕不洗掉行程）
+        document.getElementById('save-trip-meta-btn').addEventListener('click', async () => {
+          const nextTitle = document.getElementById('set-title').value.trim();
+          const nextDates = document.getElementById('set-dates').value.trim();
+          const nextOutDate = document.getElementById('set-out-date').value.trim();
+          const nextOutInfo = document.getElementById('set-out-info').value.trim();
+          const nextInDate = document.getElementById('set-in-date').value.trim();
+          const nextInInfo = document.getElementById('set-in-info').value.trim();
+          const nextHotels = document.getElementById('set-hotels').value.split('\n').map(s => s.trim()).filter(Boolean);
+
+          // 若目前本機還停留在預設範例，先嘗試拉回雲端最新自訂行程再合併飯店資訊
+          if (!isCustomItinerary(state)) {
+            await CloudSync.pullLatest(true, true);
+          }
+
           HistoryManager.record('修改飯店與航班前', state);
-          state.meta.title = document.getElementById('set-title').value.trim() || state.meta.title;
-          state.meta.dates = document.getElementById('set-dates').value.trim() || state.meta.dates;
-          state.meta.outDate = document.getElementById('set-out-date').value.trim();
-          state.meta.outInfo = document.getElementById('set-out-info').value.trim();
-          state.meta.inDate = document.getElementById('set-in-date').value.trim();
-          state.meta.inInfo = document.getElementById('set-in-info').value.trim();
-          const lines = document.getElementById('set-hotels').value.split('\n').map(s => s.trim()).filter(Boolean);
-          if (lines.length > 0) state.meta.hotels = lines;
+          state.meta.title = nextTitle || state.meta.title;
+          state.meta.dates = nextDates || state.meta.dates;
+          state.meta.outDate = nextOutDate;
+          state.meta.outInfo = nextOutInfo;
+          state.meta.inDate = nextInDate;
+          state.meta.inInfo = nextInInfo;
+          if (nextHotels.length > 0) state.meta.hotels = nextHotels;
           renderTripMeta();
-          saveState(true, '已更新航班與飯店');
-          showToast('已儲存旅程與航班資訊');
+          saveState(true, '更新航班與飯店');
+          showToast('已儲存旅程與航班資訊（行程已完整保留）');
         });
+
+        // 📸 手動立即建立雲端還原點
+        const manualSnapBtn = document.getElementById('manual-cloud-snapshot-btn');
+        if (manualSnapBtn) {
+          manualSnapBtn.addEventListener('click', async () => {
+            const label = '手動雲端還原點 (' + formatTimeNow() + ')';
+            HistoryManager.record(label, state);
+            CustomVault.record(label, state);
+            const ok = await CloudSync.push(state, true, label);
+            if (ok) {
+              showToast('📸 已於雲端與本機建立永久還原點！');
+            } else {
+              showToast('📱 已建立本機還原點（請檢查雲端連線狀態）');
+            }
+          });
+        }
 
         // ⏪ 回復先前自訂排程與雲端深度搜尋
         let scannedCandidates = [];
