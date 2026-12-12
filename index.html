@@ -536,18 +536,38 @@
         <h2 class="text-xl font-bold text-stone-800">風格設定與雲端同步</h2>
       </header>
 
-      <!-- 🆘 排程救援與時光機還原中心 -->
+      <!-- 🕒 雲端更新時間點搜尋與排程救援中心 -->
       <div id="recovery-card" class="card-minimal rounded-2xl p-4 mb-4 space-y-3 border-theme">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h3 class="text-sm font-bold text-stone-700">🆘 排程救援與時光機還原</h3>
-            <p class="text-[11px] text-stone-400 mt-0.5">掃描本機舊快取、Firestore 與 RTDB 找回原本排好的行程</p>
+            <h3 class="text-sm font-bold text-stone-700">🕒 雲端更新時間點搜尋與救援</h3>
+            <p class="text-[11px] text-stone-400 mt-0.5">列出這幾天在雲端 (Firestore / RTDB) 與本機的所有更新時間點</p>
           </div>
         </div>
+
+        <!-- 時間區間快速篩選與關鍵字搜尋 -->
+        <div class="grid grid-cols-3 gap-2">
+          <select id="recovery-days-select" class="text-xs font-semibold bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2 text-stone-700 focus:outline-none">
+            <option value="3">近 3 天</option>
+            <option value="7" selected>近 7 天</option>
+            <option value="14">近 14 天</option>
+            <option value="30">近 30 天</option>
+            <option value="0">全部時間</option>
+          </select>
+          <input type="text" id="recovery-keyword-input" placeholder="篩選代碼或景點 (選填)" class="col-span-2 text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:border-stone-400" />
+        </div>
+
         <button type="button" id="scan-recovery-btn" class="w-full bg-theme-primary text-white text-xs font-bold py-2.5 rounded-xl shadow-sm active:scale-95 transition">
-          🔍 一鍵掃描本機與雲端舊排程
+          🔍 搜尋這幾天雲端與本機更新時間點
         </button>
-        <div id="recovery-status" class="hidden text-[11px] text-stone-500 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2"></div>
+
+        <!-- 雲端各資料庫掃描明細回報 -->
+        <div id="recovery-scan-log" class="hidden text-[11px] bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 space-y-1 leading-relaxed text-stone-600"></div>
+
+        <!-- 搜尋結果摘要 -->
+        <div id="recovery-status" class="hidden text-[11px] text-stone-500 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 space-y-2"></div>
+
+        <!-- 依更新時間點排序的檔案清單 -->
         <div id="recovery-results-list" class="space-y-2.5"></div>
       </div>
 
@@ -1220,12 +1240,12 @@
                 {
                   id: 'a504',
                   time: '16:30',
-                  title: '三井 OUTLET PARK 倉敷 & Ario',
-                  desc: '位於倉敷站北口，回國前最後一站盡情血拼與超市採買伴手禮。',
+                  title: '三井 OUTLET PARK 倉敷 & Ario 倉敷',
+                  desc: '位於倉敷站北口的大型暢貨中心與商場，最後採買服飾、運動品牌與伴手禮。',
                   mapQuery: 'Mitsui Outlet Park Kurashiki',
                   lat: 34.6042,
                   lng: 133.7634,
-                  note: '別忘了帶護照辦理免稅與領取外國人優惠券。',
+                  note: '記得攜帶護照辦理免稅，晚上回飯店整理行李。',
                   transitToNext: ''
                 }
               ]
@@ -1233,73 +1253,78 @@
             {
               id: 'd6',
               label: 'D6 (8/1)',
-              title: 'Day 6 · 返程廣島機場・滿載而歸',
+              title: 'Day 6 · 廣島機場・搭機返台',
               items: [
                 {
                   id: 'a601',
-                  time: '07:00',
-                  title: '倉敷退房出發往廣島機場',
-                  desc: '建議前晚或一早搭 JR/新幹線至三原或白市站轉機場巴士，或預約專車直達。',
+                  time: '07:30',
+                  title: '飯店退房・移動前往廣島機場',
+                  desc: '自倉敷出發經新幹線至廣島／白市轉乘巴士，或預留充裕時間直奔廣島機場。',
                   mapQuery: 'Kurashiki Station',
                   lat: 34.6019,
                   lng: 133.7656,
-                  note: 'CI113 為 11:35 起飛，務必抓足轉乘緩衝時間於 09:30 前抵機場！',
-                  transitToNext: '🚄 新幹線 + 巴士 / 專車 · 約 110 分鐘'
+                  note: '班機 11:35 起飛，建議 09:30 前抵達廣島機場辦理報到。',
+                  transitToNext: '🚄 新幹線 + 🚌 機場巴士 · 約 1 小時 30 分'
                 },
                 {
                   id: 'a602',
                   time: '09:30',
-                  title: '廣島機場辦理登機 & 最後採買',
-                  desc: '辦理華航 CI113 託運與出境手續，採買楓葉饅頭、尾道檸檬蛋糕、白桃果凍。',
+                  title: '廣島機場報到 & 最後免稅採買',
+                  desc: '辦理中華航空 CI113 登機與行李託運，採買生楓葉饅頭、廣島檸檬蛋糕。',
                   mapQuery: 'Hiroshima Airport',
                   lat: 34.4361,
                   lng: 132.9194,
-                  note: '出境後免稅店較小，建議在 2F 國內線大廳先買好伴手禮再託運或手提。',
-                  transitToNext: '✈️ 登機返台 · 約 2 小時 40 分鐘'
-                },
-                {
-                  id: 'a603',
-                  time: '11:35',
-                  title: '搭乘中華航空 CI113 返回桃園',
-                  desc: 'HIJ 11:35 起飛 → TPE 13:15 抵達台灣，結束美好的廣島倉敷之旅！',
-                  mapQuery: 'Taiwan Taoyuan International Airport',
-                  lat: 25.0797,
-                  lng: 121.2342,
-                  note: '平安返家，整理美照與戰利品！',
+                  note: 'CI113 · HIJ 11:35 → TPE 13:15，平安返抵台灣！',
                   transitToNext: ''
                 }
               ]
             }
           ],
           expenses: [
-            { id: 'e1', name: '廣島機場利木津巴士來回', category: '交通', amount: 2900, currency: 'JPY', payer: '總共', note: 'ICOCA 刷卡' },
-            { id: 'e2', name: '麗ちゃん廣島燒晚餐', category: '餐飲', amount: 3400, currency: 'JPY', payer: '老公付', note: '現金' }
+            {
+              id: 'exp_init_1',
+              name: '利木津巴士車票 (兩人)',
+              category: '交通',
+              amount: 2900,
+              currency: 'JPY',
+              payer: '老公付',
+              note: '廣島機場 → 廣島車站'
+            },
+            {
+              id: 'exp_init_2',
+              name: '麗ちゃん廣島燒午餐',
+              category: '餐飲',
+              amount: 3200,
+              currency: 'JPY',
+              payer: '總共',
+              note: '廣島駅 ekie 1F'
+            }
           ],
           checklist: [
-            { id: 'c1', category: '證件與票券', text: '護照正本（確認效期 6 個月以上）', done: false },
-            { id: 'c2', category: '證件與票券', text: 'Visit Japan Web 線上填寫並截圖 QR Code', done: false },
-            { id: 'c3', category: '證件與票券', text: '機票電子憑證 & 飯店訂房確認信', done: false },
-            { id: 'c4', category: '證件與票券', text: '旅平險與海外醫療不便險保單', done: false },
-            { id: 'c5', category: '交通與網路', text: '日本 eSIM / 漫遊開通確認', done: false },
-            { id: 'c6', category: '交通與網路', text: 'Apple Wallet Suica / ICOCA 儲值', done: false },
-            { id: 'c7', category: '交通與網路', text: '確認 JR 廣島・岡山地區周遊券或單程車票', done: false },
-            { id: 'c8', category: '衣物與防曬', text: '透氣夏季衣物 6 天份 & 好走的散步鞋', done: false },
-            { id: 'c9', category: '衣物與防曬', text: '抗 UV 折疊陽傘、太陽眼鏡、帽子', done: false },
-            { id: 'c10', category: '衣物與防曬', text: '高係數防曬乳 & 涼感濕紙巾 / 手持風扇', done: false },
-            { id: 'c11', category: '電子與常備品', text: '行動電源（限隨身手提）、多孔快充線', done: false },
-            { id: 'c12', category: '電子與常備品', text: '日幣現金與海外高回饋信用卡（2 張以上）', done: false },
-            { id: 'c13', category: '電子與常備品', text: '個人常備藥（腸胃藥、止痛藥、OK繃）', done: false },
-            { id: 'c14', category: '廣島倉敷行前確認', text: '查詢 2027/07/28 宮島嚴島神社滿乾潮時間表', done: false },
-            { id: 'c15', category: '廣島倉敷行前確認', text: '確認 Day 6 從倉敷往廣島機場的交通接駁時間', done: false },
-            { id: 'c16', category: '廣島倉敷行前確認', text: '清空手機相簿空間 & 下載離線 Google Maps', done: false }
+            { id: 'c1', category: '證件與票券', text: '護照（確認效期滿 6 個月以上）', done: false },
+            { id: 'c2', category: '證件與票券', text: 'Visit Japan Web 事先填寫並截圖 QR Code', done: false },
+            { id: 'c3', category: '證件與票券', text: '中華航空 CI112 / CI113 電子機票與飯店訂單', done: false },
+            { id: 'c4', category: '證件與票券', text: '海外回饋信用卡、日幣現金與旅平險保單', done: false },
+            { id: 'c5', category: '交通與網路', text: '日本 eSIM / 漫遊開通（確認雙手機皆可使用）', done: false },
+            { id: 'c6', category: '交通與網路', text: 'iPhone Wallet 加入 ICOCA / Suica 並加值', done: false },
+            { id: 'c7', category: '交通與網路', text: '確認 JR 廣島・岡山移動票券或新幹線時刻', done: false },
+            { id: 'c8', category: '衣物與防曬', text: '透氣夏季衣物、好走耐走的步行鞋', done: false },
+            { id: 'c9', category: '衣物與防曬', text: '抗 UV 折疊陽傘、太陽眼鏡與高係數防曬乳', done: false },
+            { id: 'c10', category: '衣物與防曬', text: '涼感濕紙巾、手持小風扇與輕便薄外套', done: false },
+            { id: 'c11', category: '電子與常備品', text: '行動電源、多孔充電頭與各裝置充電線', done: false },
+            { id: 'c12', category: '電子與常備品', text: '個人常備藥、腸胃藥、OK 繃與休足時間', done: false },
+            { id: 'c13', category: '電子與常備品', text: '行李秤、折疊購物袋與護照收納夾', done: false },
+            { id: 'c14', category: '廣島倉敷行前確認', text: '查詢 2027/07/28 宮島嚴島神社滿潮／乾潮時間', done: false },
+            { id: 'c15', category: '廣島倉敷行前確認', text: '確認和平紀念資料館線上預約入場時段', done: false },
+            { id: 'c16', category: '廣島倉敷行前確認', text: '確認倉敷川遊船與白桃聖代營業時間／公休日', done: false }
           ]
         };
       }
 
       /* ========================================================================
-         2. 狀態正規化、本機快取與工具函式
+         2. 狀態初始化與雲端／本機資料相容工具
          ======================================================================== */
-      let currentTripId = (function () {
+      let currentTripId = (() => {
         try {
           return localStorage.getItem(TRIP_ID_KEY) || 'hiroshima-kurashiki-2027';
         } catch (e) {
@@ -1307,7 +1332,7 @@
         }
       })();
 
-      let preferredEngine = (function () {
+      let preferredEngine = (() => {
         try {
           return localStorage.getItem(ENGINE_PREF_KEY) || 'auto';
         } catch (e) {
@@ -1315,26 +1340,135 @@
         }
       })();
 
-      // 安全轉換陣列（相容 Firebase RTDB 偶爾把陣列轉成數字鍵物件的情況）
+      // 安全將陣列或 Firebase RTDB 數字鍵物件轉回陣列
       function toArraySafe(val) {
         if (Array.isArray(val)) return val;
         if (val && typeof val === 'object') {
-          const keys = Object.keys(val).filter(k => /^\d+$/.test(k)).sort((a, b) => Number(a) - Number(b));
-          if (keys.length > 0) return keys.map(k => val[k]);
+          return Object.keys(val)
+            .sort((a, b) => Number(a) - Number(b))
+            .map(k => val[k])
+            .filter(v => v !== undefined && v !== null);
         }
         return [];
       }
 
-      // 相容新舊兩種資料結構（封裝在 .payload 裡，或舊版直接扁平存放）
+      // 相容新舊兩種資料結構（封裝在 .payload / .data / .state 裡，或舊版直接扁平存放）
       function extractTripData(raw) {
-        if (!raw || typeof raw !== 'object') return null;
+        if (!raw) return null;
+        if (typeof raw === 'string') {
+          try {
+            return extractTripData(JSON.parse(raw));
+          } catch (e) {
+            return null;
+          }
+        }
+        if (typeof raw !== 'object') return null;
         if (raw.payload && typeof raw.payload === 'object' && toArraySafe(raw.payload.days).length > 0) {
           return raw.payload;
+        }
+        if (raw.data && typeof raw.data === 'object' && toArraySafe(raw.data.days).length > 0) {
+          return raw.data;
+        }
+        if (raw.state && typeof raw.state === 'object' && toArraySafe(raw.state.days).length > 0) {
+          return raw.state;
         }
         if (toArraySafe(raw.days).length > 0) {
           return raw;
         }
         return null;
+      }
+
+      // 歷史常用 Trip ID 清單（若資料庫禁止列出根目錄，仍可直接探測這幾天可能更新過的檔案）
+      const KNOWN_LEGACY_TRIP_IDS = [
+        'hiroshima-kurashiki-2027',
+        'hiroshima-kurashiki-2026',
+        'fukuoka-hiroshima-2026',
+        'okinawa-2026',
+        'default'
+      ];
+
+      // 相容解析各種時間戳格式（毫秒數字、秒數字、ISO 字串、Firestore Timestamp）
+      function parseAnyTimestamp(val) {
+        if (!val) return 0;
+        if (typeof val === 'number' && !isNaN(val)) {
+          if (val > 1e12) return val;
+          if (val > 1e9) return val * 1000;
+          return 0;
+        }
+        if (typeof val === 'string') {
+          const trimmed = val.trim();
+          if (/^\d{10,13}$/.test(trimmed)) {
+            return parseAnyTimestamp(Number(trimmed));
+          }
+          const parsed = Date.parse(trimmed);
+          return isNaN(parsed) ? 0 : parsed;
+        }
+        if (typeof val === 'object') {
+          if (typeof val.toMillis === 'function') {
+            try { return val.toMillis(); } catch (e) {}
+          }
+          if (typeof val.seconds === 'number') {
+            return val.seconds * 1000;
+          }
+          if (val instanceof Date && !isNaN(val.getTime())) {
+            return val.getTime();
+          }
+        }
+        return 0;
+      }
+
+      // 從原始雲端節點與內容中找出最準確的更新時間點（若無欄位則從項目 ID 內嵌時間推算）
+      function extractTimestampInfo(raw, tripData, fallbackTs) {
+        const sources = [
+          raw && raw.updatedAt,
+          raw && raw.savedAt,
+          raw && raw.lastUpdated,
+          raw && raw.timestamp,
+          raw && raw.updated_at,
+          raw && raw.modifiedAt,
+          tripData && tripData.updatedAt,
+          tripData && tripData.savedAt,
+          tripData && tripData.lastUpdated,
+          fallbackTs
+        ];
+        for (const src of sources) {
+          const ts = parseAnyTimestamp(src);
+          if (ts > 0) return { ts, estimated: false };
+        }
+
+        // 備援：掃描行程 / 記帳 / 清單的 ID（如 act_1765...）推算最後編輯時間
+        let maxEmbedded = 0;
+        const scanId = (idStr) => {
+          if (typeof idStr !== 'string') return;
+          const m = idStr.match(/(\d{13})/);
+          if (m) {
+            const t = Number(m[1]);
+            if (t > 1600000000000 && t < 2200000000000 && t > maxEmbedded) {
+              maxEmbedded = t;
+            }
+          }
+        };
+        if (tripData) {
+          toArraySafe(tripData.days).forEach(d => {
+            toArraySafe(d && d.items).forEach(it => scanId(it && it.id));
+          });
+          toArraySafe(tripData.expenses).forEach(ex => scanId(ex && ex.id));
+          toArraySafe(tripData.checklist).forEach(ck => scanId(ck && ck.id));
+        }
+        return maxEmbedded > 0 ? { ts: maxEmbedded, estimated: true } : { ts: 0, estimated: false };
+      }
+
+      function formatRelativeDayLabel(ts) {
+        if (!ts) return '無時間標記';
+        const now = new Date();
+        const target = new Date(ts);
+        const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        const startOfTarget = new Date(target.getFullYear(), target.getMonth(), target.getDate()).getTime();
+        const diffDays = Math.round((startOfToday - startOfTarget) / 86400000);
+        if (diffDays === 0) return '今天';
+        if (diffDays === 1) return '昨天';
+        if (diffDays > 1) return `${diffDays} 天前`;
+        return '剛剛';
       }
 
       // 判斷一份資料是否包含使用者自己排過（非原始預設範例）的行程
@@ -1545,11 +1679,11 @@
         saveLocalState();
         if (immediateCloud) {
           clearTimeout(syncDebounceTimer);
-          CloudSync.push(state, true);
+          CloudSync.push(state, true, snapReason || '即時同步存檔');
         } else {
           clearTimeout(syncDebounceTimer);
           syncDebounceTimer = setTimeout(() => {
-            CloudSync.push(state, false);
+            CloudSync.push(state, false, snapReason || '自動編輯同步');
           }, 350);
         }
       }
@@ -1859,25 +1993,43 @@
           }
         },
 
-        async push(dataToSave, force = false) {
+        async push(dataToSave, force = false, reason = '') {
           if (!this.activeEngine || !this.sdk) return false;
           if (!force && (!this.hasHydrated || isPristineDefault)) return false;
           try {
             const { dbMod, fsMod } = this.sdk;
             const safeTripId = String(currentTripId || 'hiroshima-kurashiki-2027').replace(/[.#$\[\]\/]/g, '_');
             const cleanPayload = sanitizeForCloud(dataToSave);
+            const now = Date.now();
             const envelope = {
               payload: cleanPayload,
-              updatedAt: Date.now(),
-              updatedBy: SESSION_CLIENT_ID
+              updatedAt: now,
+              updatedBy: SESSION_CLIENT_ID,
+              reason: reason || '自動同步'
             };
-            this.lastPushTs = envelope.updatedAt;
+            this.lastPushTs = now;
 
             if (this.activeEngine === 'rtdb') {
               await dbMod.set(dbMod.ref(this.rtdb, 'trips/' + safeTripId), envelope);
             } else {
               await fsMod.setDoc(fsMod.doc(this.fs, 'trips', safeTripId), envelope);
             }
+
+            // 同步寫入「雲端時間點歷史備份」，方便日後在設定中搜尋每一天、每一個時間點的版本
+            const shouldRecordCloudHistory = force || Boolean(reason) || (now - (this.lastHistoryPushTs || 0) > 120000);
+            if (shouldRecordCloudHistory) {
+              this.lastHistoryPushTs = now;
+              try {
+                if (this.activeEngine === 'rtdb') {
+                  await dbMod.set(dbMod.ref(this.rtdb, `trips/_history/${safeTripId}/${now}`), envelope);
+                } else {
+                  await fsMod.setDoc(fsMod.doc(this.fs, 'trips', safeTripId, 'history', String(now)), envelope);
+                }
+              } catch (histErr) {
+                console.warn('雲端歷史快照寫入略過:', histErr);
+              }
+            }
+
             this.markSyncedTime();
             return true;
           } catch (err) {
@@ -1886,103 +2038,289 @@
           }
         },
 
-        // 掃描本機所有舊版快取、時光機快照、Cloud Firestore 與 Realtime Database 全部排程
-        async scanAllSources() {
-          const results = [];
-          const seenSigs = new Set();
+        // 深度掃描本機與雲端（RTDB + Firestore + 雲端歷史時間點 + 常見舊 Trip ID），依時間點列出
+        async scanAllSources(options = {}) {
+          const daysLimit = Number(options.daysLimit) || 0;
+          const keyword = String(options.keyword || '').trim().toLowerCase();
+          const allFound = [];
+          const seenKeys = new Set();
+          const logs = [];
 
-          const pushCandidate = (sourceBadge, label, rawData, updatedAt) => {
+          const pushCandidate = (sourceBadge, label, rawData, fallbackTs, extraReason) => {
             const extracted = extractTripData(rawData);
-            if (!extracted) return;
+            if (!extracted) return false;
             const norm = normalizeState(extracted);
             const totalItems = norm.days.reduce((sum, d) => sum + (d.items ? d.items.length : 0), 0);
-            if (totalItems === 0) return;
-            const sig = sourceBadge + '|' + label + '|' + JSON.stringify(norm.days.map(d => d.items.map(i => i.title)));
-            if (seenSigs.has(sig)) return;
-            seenSigs.add(sig);
+            if (totalItems === 0) return false;
+
+            const tsInfo = extractTimestampInfo(rawData, extracted, fallbackTs);
+            const minuteBucket = tsInfo.ts ? Math.floor(tsInfo.ts / 60000) : 0;
+            const contentSig = JSON.stringify({
+              hotels: norm.meta.hotels,
+              days: norm.days.map(d => d.items.map(i => [i.time, i.title, i.note])),
+              expLen: norm.expenses.length
+            });
+            const dedupeKey = `${sourceBadge}|${label}|${minuteBucket}|${contentSig}`;
+            if (seenKeys.has(dedupeKey)) return false;
+            seenKeys.add(dedupeKey);
 
             const sampleTitles = [];
-            for (const d of norm.days) {
-              for (const it of d.items) {
+            const dayDetails = norm.days.map(d => {
+              const stops = d.items.map(it => `${it.time ? it.time + ' ' : ''}${it.title}`);
+              d.items.forEach(it => {
                 if (sampleTitles.length < 4 && it.title) {
                   sampleTitles.push(`${d.label.split(' ')[0]} ${it.title}`);
                 }
-              }
-            }
+              });
+              return { label: d.label, title: d.title, stops };
+            });
 
-            results.push({
+            const reasonText = (rawData && rawData.reason) || extraReason || '';
+            const searchBlob = `${sourceBadge} ${label} ${reasonText} ${norm.meta.title} ${(norm.meta.hotels || []).join(' ')} ${norm.days.map(d => d.items.map(i => i.title + ' ' + i.note).join(' ')).join(' ')}`.toLowerCase();
+
+            allFound.push({
               sourceBadge,
               label,
-              updatedAt: Number(updatedAt) || 0,
+              reason: reasonText,
+              updatedAt: tsInfo.ts,
+              tsEstimated: tsInfo.estimated,
               isCustom: isCustomItinerary(norm),
               daysCount: norm.days.length,
               totalItems,
-              hotelPreview: (norm.meta.hotels && norm.meta.hotels[0]) || '未填寫飯店',
+              expenseCount: norm.expenses.length,
+              hotelPreview: (norm.meta.hotels && norm.meta.hotels.join(' / ')) || '未填寫飯店',
               samplePreview: sampleTitles.join(' → '),
+              dayDetails,
+              searchBlob,
               data: norm
             });
+            return true;
           };
 
-          // 1. 掃描本機時光機歷史快照
+          // 1. 本機時光機歷史快照
+          let localHistCount = 0;
           HistoryManager.list().forEach(snap => {
-            pushCandidate('⏪ 時光機快照', `${snap.reason} (${snap.tripId || ''})`, snap.data, snap.savedAt);
+            if (pushCandidate('⏪ 本機時光機', `${snap.tripId || currentTripId}`, snap.data, snap.savedAt, snap.reason)) {
+              localHistCount++;
+            }
           });
 
-          // 2. 掃描本機瀏覽器 localStorage 所有舊版 key
-          try {
-            for (let i = 0; i < localStorage.length; i++) {
-              const key = localStorage.key(i);
-              if (!key || key === HISTORY_KEY || key === TRIP_ID_KEY || key === ENGINE_PREF_KEY) continue;
-              try {
-                const parsed = JSON.parse(localStorage.getItem(key));
-                pushCandidate('📱 本機瀏覽器快取', key, parsed, parsed && parsed.updatedAt);
-              } catch (ignore) {}
-            }
-          } catch (e) {}
+          // 2. 本機瀏覽器 localStorage 與 sessionStorage 舊版快取
+          let localCacheCount = 0;
+          const scanWebStorage = (storageObj, tag) => {
+            try {
+              for (let i = 0; i < storageObj.length; i++) {
+                const key = storageObj.key(i);
+                if (!key || key === HISTORY_KEY || key === TRIP_ID_KEY || key === ENGINE_PREF_KEY) continue;
+                try {
+                  const parsed = JSON.parse(storageObj.getItem(key));
+                  if (pushCandidate(tag, key, parsed, parsed && parsed.updatedAt, '瀏覽器本機快取')) {
+                    localCacheCount++;
+                  }
+                } catch (ignore) {}
+              }
+            } catch (e) {}
+          };
+          scanWebStorage(localStorage, '📱 本機瀏覽器快取');
+          try { scanWebStorage(sessionStorage, '📱 暫存快取'); } catch (e) {}
+          logs.push(`📱 本機快取與時光機：找到 ${localHistCount + localCacheCount} 筆`);
 
-          // 3. 掃描 Firebase 雲端兩大資料庫全部 trips 紀錄
+          // 3. 雲端 Firebase 深度掃描
+          const probeTripIds = Array.from(new Set([
+            currentTripId,
+            ...KNOWN_LEGACY_TRIP_IDS
+          ].filter(Boolean))).map(id => String(id).replace(/[.#$\[\]\/]/g, '_'));
+
           try {
             const { dbMod, fsMod } = await this.ensureSDK();
 
-            // 3a. Cloud Firestore 所有 trips 文件
-            try {
-              const snap = await Promise.race([
-                fsMod.getDocs(fsMod.collection(this.fs, 'trips')),
-                new Promise((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), 4500))
-              ]);
-              if (snap && snap.forEach) {
-                snap.forEach(docSnap => {
-                  const val = docSnap.data();
-                  pushCandidate('🔥 Cloud Firestore', docSnap.id, val, val && val.updatedAt);
-                });
-              }
-            } catch (e) {}
-
-            // 3b. Realtime Database 所有 trips 節點
+            // 3a. Realtime Database：掃描 trips/_history、trips 全部節點、並探測根節點與舊 ID
+            let rtdbCount = 0;
+            let rtdbHistCount = 0;
             try {
               const rSnap = await Promise.race([
                 dbMod.get(dbMod.ref(this.rtdb, 'trips')),
-                new Promise((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), 4500))
+                new Promise((_, rej) => setTimeout(() => rej(new Error('RTDB 連線逾時 (6s)')), 6000))
               ]);
               if (rSnap && rSnap.exists()) {
                 const allTrips = rSnap.val();
                 if (allTrips && typeof allTrips === 'object') {
                   Object.keys(allTrips).forEach(k => {
                     if (k === '_healthcheck') return;
+                    if (k === '_history' && allTrips._history && typeof allTrips._history === 'object') {
+                      Object.keys(allTrips._history).forEach(tId => {
+                        const versions = allTrips._history[tId];
+                        if (versions && typeof versions === 'object') {
+                          Object.keys(versions).forEach(tsKey => {
+                            const v = versions[tsKey];
+                            if (pushCandidate('☁️ RTDB 雲端歷史', `${tId}`, v, parseAnyTimestamp(tsKey), '歷史時間點')) {
+                              rtdbHistCount++;
+                            }
+                          });
+                        }
+                      });
+                      return;
+                    }
                     const val = allTrips[k];
-                    pushCandidate('⚡ Realtime DB', k, val, val && val.updatedAt);
+                    if (pushCandidate('⚡ Realtime DB', k, val, val && val.updatedAt, '雲端現行檔')) {
+                      rtdbCount++;
+                    }
                   });
                 }
               }
-            } catch (e) {}
-          } catch (e) {}
+              // 若使用者之前存在 RTDB 根目錄其他節點，嘗試安全掃描（僅擷取含行程結構的物件）
+              try {
+                const rootSnap = await Promise.race([
+                  dbMod.get(dbMod.ref(this.rtdb, '/')),
+                  new Promise((_, rej) => setTimeout(() => rej(new Error('SKIP')), 3000))
+                ]);
+                if (rootSnap && rootSnap.exists()) {
+                  const rootVal = rootSnap.val();
+                  if (rootVal && typeof rootVal === 'object') {
+                    Object.keys(rootVal).forEach(rootKey => {
+                      if (rootKey === 'trips') return;
+                      const node = rootVal[rootKey];
+                      if (!node || typeof node !== 'object') return;
+                      if (extractTripData(node)) {
+                        if (pushCandidate('⚡ RTDB 根目錄', rootKey, node, node.updatedAt, '雲端檔案')) rtdbCount++;
+                      } else {
+                        Object.keys(node).forEach(subKey => {
+                          const subVal = node[subKey];
+                          if (subVal && typeof subVal === 'object' && extractTripData(subVal)) {
+                            if (pushCandidate('⚡ Realtime DB', `${rootKey}/${subKey}`, subVal, subVal.updatedAt, '雲端檔案')) rtdbCount++;
+                          }
+                        });
+                      }
+                    });
+                  }
+                }
+              } catch (ignoreRootErr) {}
 
-          // 優先將「含自訂排程」排在最前面，再依時間由新到舊排序
-          results.sort((a, b) => {
+              logs.push(`⚡ Realtime Database：找到現行檔 ${rtdbCount} 筆、歷史時間點 ${rtdbHistCount} 筆`);
+            } catch (rtdbErr) {
+              // 若無法列出整包 trips，改逐一探測已知 Trip ID
+              let probedRtdb = 0;
+              for (const pid of probeTripIds) {
+                try {
+                  const oneSnap = await Promise.race([
+                    dbMod.get(dbMod.ref(this.rtdb, 'trips/' + pid)),
+                    new Promise((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), 2500))
+                  ]);
+                  if (oneSnap && oneSnap.exists()) {
+                    const v = oneSnap.val();
+                    if (pushCandidate('⚡ Realtime DB', pid, v, v && v.updatedAt, '雲端現行檔')) probedRtdb++;
+                  }
+                } catch (ignoreOne) {}
+              }
+              logs.push(`⚠️ Realtime Database (${escapeHtml(rtdbErr.code || rtdbErr.message || rtdbErr)})，個別探測找到 ${probedRtdb} 筆`);
+            }
+
+            // 3b. Cloud Firestore：掃描 trips 集合 + 每個文件的 history 子集合 + 探測舊集合
+            let fsCount = 0;
+            let fsHistCount = 0;
+            const seenFsDocIds = new Set();
+            try {
+              const snap = await Promise.race([
+                fsMod.getDocs(fsMod.collection(this.fs, 'trips')),
+                new Promise((_, rej) => setTimeout(() => rej(new Error('Firestore 連線逾時 (6s)')), 6000))
+              ]);
+              if (snap && snap.forEach) {
+                snap.forEach(docSnap => {
+                  if (docSnap.id === '_healthcheck') return;
+                  seenFsDocIds.add(docSnap.id);
+                  const val = docSnap.data();
+                  if (pushCandidate('🔥 Cloud Firestore', docSnap.id, val, val && val.updatedAt, '雲端現行檔')) {
+                    fsCount++;
+                  }
+                });
+              }
+
+              // 掃描各文件的 history 子集合
+              const idsToCheckHistory = Array.from(new Set([...seenFsDocIds, ...probeTripIds]));
+              for (const docId of idsToCheckHistory) {
+                try {
+                  const hSnap = await Promise.race([
+                    fsMod.getDocs(fsMod.collection(this.fs, 'trips', docId, 'history')),
+                    new Promise((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), 2500))
+                  ]);
+                  if (hSnap && hSnap.forEach) {
+                    hSnap.forEach(verSnap => {
+                      const val = verSnap.data();
+                      if (pushCandidate('☁️ Firestore 歷史', `${docId}`, val, parseAnyTimestamp(verSnap.id), '歷史時間點')) {
+                        fsHistCount++;
+                      }
+                    });
+                  }
+                } catch (ignoreHist) {}
+              }
+
+              // 額外探測可能存在過的舊集合名稱
+              for (const legacyCol of ['travel_trips', 'itineraries']) {
+                try {
+                  const lSnap = await Promise.race([
+                    fsMod.getDocs(fsMod.collection(this.fs, legacyCol)),
+                    new Promise((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), 2500))
+                  ]);
+                  if (lSnap && lSnap.forEach) {
+                    lSnap.forEach(docSnap => {
+                      const val = docSnap.data();
+                      if (pushCandidate(`🔥 Firestore (${legacyCol})`, docSnap.id, val, val && val.updatedAt, '舊集合檔案')) {
+                        fsCount++;
+                      }
+                    });
+                  }
+                } catch (ignoreCol) {}
+              }
+
+              logs.push(`🔥 Cloud Firestore：找到現行檔 ${fsCount} 筆、歷史時間點 ${fsHistCount} 筆`);
+            } catch (fsErr) {
+              // 若無法列出集合，逐一探測已知文件 ID
+              let probedFs = 0;
+              for (const pid of probeTripIds) {
+                try {
+                  const dSnap = await Promise.race([
+                    fsMod.getDoc(fsMod.doc(this.fs, 'trips', pid)),
+                    new Promise((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), 2500))
+                  ]);
+                  if (dSnap && dSnap.exists()) {
+                    const val = dSnap.data();
+                    if (pushCandidate('🔥 Cloud Firestore', pid, val, val && val.updatedAt, '雲端現行檔')) probedFs++;
+                  }
+                } catch (ignoreOneFs) {}
+              }
+              logs.push(`⚠️ Cloud Firestore (${escapeHtml(fsErr.code || fsErr.message || fsErr)})，個別探測找到 ${probedFs} 筆`);
+            }
+          } catch (sdkErr) {
+            logs.push(`❌ Firebase SDK 連線失敗：${escapeHtml(sdkErr.message || sdkErr)}`);
+          }
+
+          // 依更新時間點由新到舊排序（最新在最上面）
+          allFound.sort((a, b) => {
+            if (b.updatedAt !== a.updatedAt) return b.updatedAt - a.updatedAt;
             if (a.isCustom !== b.isCustom) return a.isCustom ? -1 : 1;
-            return b.updatedAt - a.updatedAt;
+            return 0;
           });
-          return results;
+
+          const cutoffTs = daysLimit > 0 ? (Date.now() - daysLimit * 86400000) : 0;
+          let undatedCount = 0;
+          const filtered = allFound.filter(item => {
+            if (keyword && !item.searchBlob.includes(keyword)) return false;
+            if (daysLimit > 0) {
+              if (!item.updatedAt) {
+                undatedCount++;
+                return false;
+              }
+              return item.updatedAt >= cutoffTs;
+            }
+            return true;
+          });
+
+          return {
+            items: filtered,
+            totalBeforeFilter: allFound.length,
+            undatedCount,
+            logs
+          };
         },
 
         async runDiagnostic() {
@@ -3101,9 +3439,9 @@
         });
 
         document.getElementById('force-sync-btn').addEventListener('click', async () => {
-          const ok = await CloudSync.push(state);
+          const ok = await CloudSync.push(state, true, '手動強制上傳');
           if (ok) {
-            showToast('✅ 已強制上傳最新資料到雲端');
+            showToast('✅ 已強制上傳最新資料並建立雲端時間點');
           } else {
             showToast('❌ 上傳失敗，請先點「一鍵檢測」查看原因');
           }
@@ -3125,57 +3463,134 @@
           showToast('已儲存旅程與航班資訊');
         });
 
-        // 🆘 排程救援與時光機掃描
+        // 🕒 雲端更新時間點搜尋與排程救援
         let scannedCandidates = [];
-        document.getElementById('scan-recovery-btn').addEventListener('click', async () => {
+        async function runRecoverySearch(overrideDaysLimit) {
+          const daysSelect = document.getElementById('recovery-days-select');
+          const keywordInput = document.getElementById('recovery-keyword-input');
+          const logEl = document.getElementById('recovery-scan-log');
           const statusEl = document.getElementById('recovery-status');
           const listEl = document.getElementById('recovery-results-list');
+
+          if (overrideDaysLimit !== undefined) {
+            daysSelect.value = String(overrideDaysLimit);
+          }
+          const daysLimit = Number(daysSelect.value) || 0;
+          const keyword = keywordInput.value.trim();
+          const rangeText = daysLimit > 0 ? `近 ${daysLimit} 天` : '全部時間';
+
+          logEl.classList.add('hidden');
           statusEl.classList.remove('hidden');
-          statusEl.textContent = '⏳ 正在全面掃描本機舊快取、時光機、Cloud Firestore 與 Realtime Database...';
+          statusEl.textContent = `⏳ 正在深度搜尋「${rangeText}」內所有雲端 (Firestore / RTDB / 歷史節點) 與本機更新時間點...`;
           listEl.innerHTML = '';
 
-          scannedCandidates = await CloudSync.scanAllSources();
+          const res = await CloudSync.scanAllSources({ daysLimit, keyword });
+          scannedCandidates = res.items;
+
+          logEl.innerHTML = `
+            <div class="font-bold text-stone-700 mb-1">📡 各來源掃描結果：</div>
+            ${res.logs.map(line => `<div>${line}</div>`).join('')}
+          `;
+          logEl.classList.remove('hidden');
 
           if (scannedCandidates.length === 0) {
-            statusEl.textContent = '查無其他舊排程紀錄。若另一支手機（例如老婆的手機）尚未重新整理，請先開啟飛航模式再打開網頁匯出 JSON！';
+            let emptyMsg = `<div>在「<strong>${rangeText}</strong>」${keyword ? `（關鍵字：${escapeHtml(keyword)}）` : ''}查無符合的更新時間點。</div>`;
+            if (res.totalBeforeFilter > 0) {
+              emptyMsg += `<div class="text-theme-primary font-semibold">💡 但其他時間區間或無時間標記共有 ${res.totalBeforeFilter} 筆檔案！</div>
+                <button type="button" id="show-all-recovery-btn" class="mt-1 bg-theme-primary text-white text-[11px] font-bold px-3 py-1.5 rounded-lg">改顯示全部時間 (${res.totalBeforeFilter} 筆)</button>`;
+            } else {
+              emptyMsg += `<div class="text-stone-400">提醒：Firebase 舊版採「覆蓋存檔」，若舊版覆蓋前未保留歷史，僅能從另一支尚未重新整理的手機（開飛航模式→匯出 JSON）救回。從本版起每次修改都會自動在雲端留下時間點！</div>`;
+            }
+            statusEl.innerHTML = emptyMsg;
+            const showAllBtn = document.getElementById('show-all-recovery-btn');
+            if (showAllBtn) {
+              showAllBtn.addEventListener('click', () => runRecoverySearch(0));
+            }
             return;
           }
 
           const customCount = scannedCandidates.filter(c => c.isCustom).length;
-          statusEl.innerHTML = `共掃描到 <strong>${scannedCandidates.length}</strong> 筆紀錄（其中 <strong class="text-emerald-500">${customCount} 筆含自訂排程</strong>），請依下方景點預覽選擇要救回的版本：`;
+          statusEl.innerHTML = `
+            <div>共列出 <strong>${rangeText}</strong> 內的 <strong class="text-theme-primary">${scannedCandidates.length}</strong> 個更新時間點（其中 <strong class="text-emerald-500">${customCount} 筆含自訂排程</strong>，依最新時間排序）：</div>
+            ${res.undatedCount > 0 ? `<div class="text-[10px] text-stone-400">另有 ${res.undatedCount} 筆無時間標記的舊檔案，可將上方切換為「全部時間」查看。</div>` : ''}
+          `;
 
           listEl.innerHTML = scannedCandidates.map((item, idx) => {
-            const timeLabel = item.updatedAt ? new Date(item.updatedAt).toLocaleString('zh-TW', { hour12: false }) : '無時間紀錄';
+            const timeLabel = item.updatedAt
+              ? new Date(item.updatedAt).toLocaleString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+              : '無時間標記';
+            const relLabel = formatRelativeDayLabel(item.updatedAt);
+
             return `
               <div class="bg-stone-50 border ${item.isCustom ? 'border-emerald-500/50' : 'border-stone-200'} rounded-xl p-3 space-y-2">
-                <div class="flex items-center justify-between gap-2 flex-wrap">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-theme-tint text-theme-primary border border-theme">${escapeHtml(item.sourceBadge)}</span>
-                    ${item.isCustom
-                      ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">✨ 含自訂排程</span>'
-                      : '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-stone-200/60 text-stone-500">原始範例</span>'}
+                <!-- 醒目時間點標題列 -->
+                <div class="flex items-center justify-between gap-2 border-b border-stone-200/70 pb-1.5">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="text-xs font-bold text-theme-primary">🕒 ${escapeHtml(timeLabel)}</span>
+                    ${item.tsEstimated ? '<span class="text-[10px] text-stone-400">(依項目推算)</span>' : ''}
                   </div>
-                  <span class="text-[10px] text-stone-400">${escapeHtml(timeLabel)}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-theme-tint text-theme-primary border border-theme shrink-0">${escapeHtml(relLabel)}</span>
                 </div>
-                <div class="text-xs font-bold text-stone-800 break-all">${escapeHtml(item.label)} · ${item.daysCount} 天 / 共 ${item.totalItems} 站</div>
+
+                <!-- 來源與標籤 -->
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-200/70 text-stone-700">${escapeHtml(item.sourceBadge)}</span>
+                  ${item.isCustom
+                    ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">✨ 含自訂排程</span>'
+                    : '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-stone-200/60 text-stone-500">原始範例</span>'}
+                  ${item.reason ? `<span class="text-[10px] text-stone-400">· ${escapeHtml(item.reason)}</span>` : ''}
+                </div>
+
+                <div class="text-xs font-bold text-stone-800 break-all">
+                  ${escapeHtml(item.label)} · ${item.daysCount} 天 / 共 ${item.totalItems} 站 / ${item.expenseCount} 筆記帳
+                </div>
+
                 <div class="text-[11px] text-stone-500 leading-relaxed">
                   <div>🏨 飯店：${escapeHtml(item.hotelPreview)}</div>
                   <div class="mt-0.5">📍 行程預覽：${escapeHtml(item.samplePreview)}</div>
                 </div>
-                <div class="grid grid-cols-2 gap-1.5 pt-1">
-                  <button type="button" data-restore-schedule-only="${idx}" class="bg-theme-primary text-white text-[11px] font-bold py-2 px-2 rounded-lg active:scale-95 transition">
-                    📅 只救行程 (留新飯店)
+
+                <!-- 可展開的完整每日站點預覽 -->
+                <div id="recovery-detail-${idx}" class="hidden bg-white border border-stone-200/80 rounded-lg p-2.5 text-[11px] text-stone-600 space-y-1.5">
+                  ${item.dayDetails.map(d => `
+                    <div>
+                      <div class="font-bold text-stone-700">${escapeHtml(d.label)}</div>
+                      <div class="text-stone-500 pl-2">${d.stops.length > 0 ? d.stops.map(s => escapeHtml(s)).join(' → ') : '（無站點）'}</div>
+                    </div>
+                  `).join('')}
+                </div>
+
+                <div class="grid grid-cols-3 gap-1.5 pt-1">
+                  <button type="button" data-toggle-detail="${idx}" class="bg-stone-100 hover:bg-stone-200 border border-stone-200 text-stone-700 text-[11px] font-bold py-2 px-1.5 rounded-lg active:scale-95 transition">
+                    👁️ 看明細
                   </button>
-                  <button type="button" data-restore-full="${idx}" class="bg-stone-100 hover:bg-stone-200 border border-stone-200 text-stone-700 text-[11px] font-bold py-2 px-2 rounded-lg active:scale-95 transition">
-                    ✨ 整份完整還原
+                  <button type="button" data-restore-schedule-only="${idx}" class="bg-theme-primary text-white text-[11px] font-bold py-2 px-1.5 rounded-lg active:scale-95 transition">
+                    📅 只救行程
+                  </button>
+                  <button type="button" data-restore-full="${idx}" class="bg-stone-100 hover:bg-stone-200 border border-stone-200 text-stone-700 text-[11px] font-bold py-2 px-1.5 rounded-lg active:scale-95 transition">
+                    ✨ 完整還原
                   </button>
                 </div>
               </div>
             `;
           }).join('');
-        });
+        }
+
+        document.getElementById('scan-recovery-btn').addEventListener('click', () => runRecoverySearch());
+        document.getElementById('recovery-days-select').addEventListener('change', () => runRecoverySearch());
 
         document.getElementById('recovery-results-list').addEventListener('click', (e) => {
+          const btnDetail = e.target.closest('[data-toggle-detail]');
+          if (btnDetail) {
+            const idx = btnDetail.getAttribute('data-toggle-detail');
+            const detailEl = document.getElementById('recovery-detail-' + idx);
+            if (detailEl) {
+              const hidden = detailEl.classList.toggle('hidden');
+              btnDetail.textContent = hidden ? '👁️ 看明細' : '🔼 收合';
+            }
+            return;
+          }
+
           const btnScheduleOnly = e.target.closest('[data-restore-schedule-only]');
           const btnFull = e.target.closest('[data-restore-full]');
           if (!btnScheduleOnly && !btnFull) return;
@@ -3210,6 +3625,25 @@
               showToast('🎉 已完整還原並同步至雲端！');
               switchTab('itinerary');
             });
+          }
+        });
+
+        // 匯出 JSON 備份
+        document.getElementById('export-json-btn').addEventListener('click', () => {
+          try {
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateTag = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `${currentTripId}_backup_${dateTag}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('⬇️ 已匯出備份 JSON 檔案');
+          } catch (err) {
+            showToast('匯出失敗，請稍後再試');
           }
         });
 
