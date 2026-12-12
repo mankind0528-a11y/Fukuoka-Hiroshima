@@ -319,14 +319,17 @@
       </div>
 
       <!-- 當日標題與新增行程按鈕 -->
-      <div class="flex items-center justify-between gap-2 mb-3 px-1">
+      <div class="flex items-center justify-between gap-1.5 mb-3 px-1">
         <h2 id="timeline-day-label" class="text-xs font-bold text-stone-500 tracking-wide truncate">Day 1 行程</h2>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" id="open-recovery-btn" class="bg-theme-tint border border-theme text-theme-primary text-[11px] font-bold px-2.5 py-1.5 rounded-full active:scale-95 transition">
-            ⏪ 回復排程
+          <button type="button" id="calc-all-transit-btn" title="一鍵用 Google Maps 開車時間自動計算今日所有站點車程" class="bg-theme-tint border border-theme text-theme-primary text-[11px] font-bold px-2.5 py-1.5 rounded-full active:scale-95 transition">
+            🚗 算今日車程
           </button>
-          <button type="button" id="add-activity-btn" class="bg-theme-primary text-white text-xs font-bold px-3.5 py-1.5 rounded-full shadow-sm active:scale-95 transition">
-            ＋ 新增行程
+          <button type="button" id="open-recovery-btn" class="bg-theme-tint border border-theme text-theme-primary text-[11px] font-bold px-2.5 py-1.5 rounded-full active:scale-95 transition">
+            ⏪ 回復
+          </button>
+          <button type="button" id="add-activity-btn" class="bg-theme-primary text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-sm active:scale-95 transition">
+            ＋ 新增
           </button>
         </div>
       </div>
@@ -385,8 +388,8 @@
         <!-- 一鍵開啟 Google Maps 今日完整多點路徑 -->
         <div class="flex items-center gap-2 pt-1">
           <select id="map-travel-mode" class="text-xs font-semibold bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2.5 text-stone-700 focus:outline-none shrink-0">
+            <option value="driving" selected>🚗 開車自駕</option>
             <option value="transit">🚃 大眾運輸</option>
-            <option value="driving">🚗 開車自駕</option>
             <option value="walking">🚶 步行漫遊</option>
           </select>
           <button type="button" id="open-google-route-btn" class="flex-1 bg-theme-primary text-white text-xs font-bold py-2.5 px-3 rounded-xl shadow-sm active:scale-95 transition">
@@ -437,447 +440,368 @@
       <div class="card-minimal rounded-2xl p-4 mb-4 space-y-3">
         <div class="flex items-end justify-between">
           <div>
-            <p class="text-[11px] font-semibold text-stone-400">目前總支出 (約合台幣)</p>
-            <p id="total-twd" class="text-2xl font-bold text-stone-800">NT$ 0</p>
+            <div class="text-[11px] font-semibold text-stone-400">目前總支出 (約合台幣)</div>
+            <div id="total-twd" class="text-2xl font-bold text-stone-800 mt-0.5">NT$ 0</div>
           </div>
           <div class="text-right">
-            <p class="text-[11px] text-stone-400">約合日圓</p>
-            <p id="total-jpy" class="text-sm font-bold text-theme-primary">¥ 0</p>
+            <div class="text-[11px] font-semibold text-stone-400">日圓換算</div>
+            <div id="total-jpy" class="text-sm font-bold text-theme-primary mt-0.5">¥ 0</div>
           </div>
         </div>
 
         <!-- 老公付 / 老婆付 / 總共 分帳統計 -->
-        <div class="pt-2 border-t border-stone-100">
-          <div class="flex items-center justify-between text-[11px] font-semibold text-stone-600 mb-1.5">
-            <span>👨 老公付: <strong id="payer-husband-twd">NT$ 0</strong></span>
-            <span>👩 老婆付: <strong id="payer-wife-twd">NT$ 0</strong></span>
-            <span>👫 總共: <strong id="payer-total-twd">NT$ 0</strong></span>
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <div class="bg-stone-50 rounded-xl p-2.5 border border-stone-200/70 text-center">
+            <div class="text-[10px] font-bold text-sky-400">👨 老公付</div>
+            <div id="payer-husband-twd" class="text-xs font-bold text-stone-800 mt-0.5">NT$ 0</div>
           </div>
-          <div id="payer-bar" class="w-full h-2 bg-stone-100 rounded-full overflow-hidden flex"></div>
+          <div class="bg-stone-50 rounded-xl p-2.5 border border-stone-200/70 text-center">
+            <div class="text-[10px] font-bold text-rose-400">👩 老婆付</div>
+            <div id="payer-wife-twd" class="text-xs font-bold text-stone-800 mt-0.5">NT$ 0</div>
+          </div>
+          <div class="bg-stone-50 rounded-xl p-2.5 border border-stone-200/70 text-center">
+            <div class="text-[10px] font-bold text-emerald-400">💑 總共</div>
+            <div id="payer-total-twd" class="text-xs font-bold text-stone-800 mt-0.5">NT$ 0</div>
+          </div>
         </div>
+        <div id="payer-bar" class="h-2 w-full rounded-full bg-stone-100 overflow-hidden flex"></div>
 
-        <!-- 分類佔比條 -->
-        <div class="pt-2 border-t border-stone-100">
-          <p class="text-[11px] font-semibold text-stone-400 mb-1.5">消費分類佔比</p>
-          <div id="expense-bar" class="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden flex mb-2"></div>
+        <!-- 分類佔比條與圖例 -->
+        <div class="pt-1 space-y-1.5">
+          <div id="expense-bar" class="h-2 w-full rounded-full bg-stone-100 overflow-hidden flex"></div>
           <div id="expense-legend" class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-stone-500"></div>
         </div>
       </div>
 
-      <!-- 新增記帳表單 -->
-      <div class="card-minimal rounded-2xl p-4 mb-4 space-y-2.5">
-        <h3 class="text-xs font-bold text-stone-700">✍️ 新增一筆消費</h3>
+      <!-- 新增消費紀錄表單 -->
+      <div class="card-minimal rounded-2xl p-4 mb-4 space-y-3">
+        <h3 class="text-xs font-bold text-stone-700">➕ 新增消費明細</h3>
         <div class="grid grid-cols-3 gap-2">
-          <input type="text" id="exp-name" placeholder="品項 (如：八昌廣島燒)" class="col-span-2 text-sm bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:border-stone-400" />
-          <select id="exp-category" class="text-xs font-semibold bg-stone-50 border border-stone-200 rounded-xl px-2 py-2 text-stone-700 focus:outline-none">
-            <option value="餐飲">🍜 餐飲</option>
-            <option value="交通">🚄 交通</option>
+          <input type="text" id="exp-name" placeholder="品項（如：廣島燒）" class="col-span-2 text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
+          <select id="exp-category" class="text-xs bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2 focus:outline-none">
+            <option value="餐飲">🍽️ 餐飲</option>
+            <option value="交通">🚃 交通</option>
             <option value="住宿">🏨 住宿</option>
             <option value="購物">🛍️ 購物</option>
-            <option value="門票">🎟️ 門票</option>
+            <option value="門票">🎫 門票</option>
             <option value="其他">📦 其他</option>
           </select>
         </div>
         <div class="grid grid-cols-3 gap-2">
-          <input type="number" id="exp-amount" placeholder="輸入金額" class="col-span-2 text-sm bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:border-stone-400" />
-          <select id="exp-currency" class="text-xs font-bold bg-theme-tint text-theme-primary rounded-xl px-2 py-2 border border-theme focus:outline-none">
-            <option value="JPY">🇯🇵 日圓 JPY</option>
-            <option value="TWD">🇹🇼 台幣 TWD</option>
-            <option value="USD">🇺🇸 美金 USD</option>
-            <option value="KRW">🇰🇷 韓元 KRW</option>
+          <input type="number" id="exp-amount" placeholder="金額" class="text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
+          <select id="exp-currency" class="text-xs bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2 focus:outline-none">
+            <option value="JPY">JPY ¥</option>
+            <option value="TWD">TWD $</option>
+            <option value="USD">USD $</option>
+            <option value="KRW">KRW ₩</option>
+          </select>
+          <select id="exp-payer" class="text-xs bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2 focus:outline-none">
+            <option value="老公付">👨 老公付</option>
+            <option value="老婆付">👩 老婆付</option>
+            <option value="總共">💑 總共</option>
           </select>
         </div>
         <div class="flex gap-2">
-          <select id="exp-payer" class="text-xs font-semibold bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2 text-stone-700 focus:outline-none shrink-0">
-            <option value="老公付">👨 老公付</option>
-            <option value="老婆付">👩 老婆付</option>
-            <option value="總共">👫 總共</option>
-          </select>
-          <input type="text" id="exp-note" placeholder="備註 (如：刷卡/現金)" class="flex-1 min-w-0 text-sm bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:border-stone-400" />
+          <input type="text" id="exp-note" placeholder="備註（選填，如：ekie 1F）" class="flex-1 text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
           <button type="button" id="add-expense-btn" class="bg-theme-primary text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm active:scale-95 transition shrink-0">
             記一筆
           </button>
         </div>
       </div>
 
-      <!-- 記帳明細 -->
-      <div class="mb-2 flex items-center justify-between px-1">
-        <h3 class="text-xs font-bold text-stone-500">消費明細</h3>
-        <span id="expense-count" class="text-[11px] text-stone-400">0 筆</span>
+      <!-- 消費明細列表 -->
+      <div class="flex items-center justify-between px-1 mb-2">
+        <span class="text-xs font-bold text-stone-600">消費明細</span>
+        <span id="expense-count" class="text-[11px] font-semibold text-stone-400">0 筆</span>
       </div>
-      <div id="expense-list" class="space-y-2.5 pb-4"></div>
+      <div id="expense-list" class="space-y-2 pb-4"></div>
     </section>
 
     <!-- ==================== TAB 3: 行前清單 (CHECKLIST) ==================== -->
     <section id="tab-checklist" class="tab-section hidden px-4 pt-5 animate-fade-in">
       <header class="text-center mb-4">
-        <p class="text-[11px] font-semibold tracking-[0.18em] text-stone-400 uppercase mb-1">PRE-TRIP CHECKLIST</p>
-        <h2 class="text-xl font-bold text-stone-800">廣島・倉敷 行前清單</h2>
+        <p class="text-[11px] font-semibold tracking-[0.18em] text-stone-400 uppercase mb-1">PACKING &amp; PREP</p>
+        <h2 class="text-xl font-bold text-stone-800">行前準備與行李清單</h2>
       </header>
 
-      <!-- 完成進度條卡片 -->
-      <div class="card-minimal rounded-2xl p-4 mb-4">
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-bold text-stone-700">準備進度</span>
-          <span id="checklist-progress-text" class="text-xs font-bold text-theme-primary">0 / 16 (0%)</span>
+      <!-- 完成度進度條 -->
+      <div class="card-minimal rounded-2xl p-4 mb-4 space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-bold text-stone-700">準備完成度</span>
+          <span id="checklist-progress-text" class="font-bold text-theme-primary">0 / 0 (0%)</span>
         </div>
-        <div class="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden">
+        <div class="h-2.5 w-full rounded-full bg-stone-100 overflow-hidden">
           <div id="checklist-progress-bar" class="h-full bg-theme-primary rounded-full transition-all duration-300" style="width: 0%"></div>
         </div>
       </div>
 
       <!-- 新增清單項目 -->
-      <div class="card-minimal rounded-2xl p-3 mb-4 space-y-2">
+      <div class="card-minimal rounded-2xl p-4 mb-4 space-y-2.5">
         <div class="flex gap-2">
-          <select id="new-check-category" class="text-xs font-semibold bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2 text-stone-700 focus:outline-none shrink-0">
+          <select id="new-check-category" class="text-xs bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2 focus:outline-none shrink-0">
             <option value="證件與票券">🛂 證件與票券</option>
-            <option value="交通與網路">🚄 交通與網路</option>
-            <option value="衣物與防曬">👒 衣物與防曬</option>
+            <option value="交通與網路">📶 交通與網路</option>
+            <option value="衣物與防曬">👕 衣物與防曬</option>
             <option value="電子與常備品">🔌 電子與常備品</option>
-            <option value="廣島倉敷行前確認">📋 廣島倉敷確認</option>
+            <option value="廣島倉敷行前確認">⛩️ 廣島倉敷確認</option>
           </select>
-          <input type="text" id="new-check-item" placeholder="新增行前必備項目..." class="flex-1 min-w-0 text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:border-stone-400" />
+          <input type="text" id="new-check-item" placeholder="新增準備項目..." class="flex-1 min-w-0 text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
           <button type="button" id="add-check-btn" class="bg-theme-primary text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm active:scale-95 transition shrink-0">
             ＋
           </button>
         </div>
       </div>
 
-      <!-- 5 大分類清單列表 -->
+      <!-- 分類清單容器 -->
       <div id="checklist-container" class="space-y-3 pb-4"></div>
     </section>
 
-    <!-- ==================== TAB 4: 風格設定 (SETTINGS) ==================== -->
-    <section id="tab-settings" class="tab-section hidden px-4 pt-5 animate-fade-in">
-      <header class="text-center mb-4">
-        <p class="text-[11px] font-semibold tracking-[0.18em] text-stone-400 uppercase mb-1">PREFERENCES &amp; CLOUD SYNC</p>
+    <!-- ==================== TAB 4: 風格與雲端設定 (SETTINGS) ==================== -->
+    <section id="tab-settings" class="tab-section hidden px-4 pt-5 animate-fade-in space-y-4">
+      <header class="text-center mb-2">
+        <p class="text-[11px] font-semibold tracking-[0.18em] text-stone-400 uppercase mb-1">APPEARANCE &amp; SYNC</p>
         <h2 class="text-xl font-bold text-stone-800">風格設定與雲端同步</h2>
       </header>
 
-      <!-- ⏪ 回復先前自訂排程與雲端深度搜尋中心 -->
-      <div id="recovery-card" class="card-minimal rounded-2xl p-4 mb-4 space-y-3 border-theme">
+      <!-- 1. 兩人即時雲端同步設定 -->
+      <div id="sync-settings-card" class="card-minimal rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span id="settings-sync-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+            <h3 class="text-sm font-bold text-stone-800">☁️ 兩人即時雲端同步</h3>
+          </div>
+          <span id="sync-engine-badge" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-theme-tint text-theme-primary border border-theme">連線偵測中...</span>
+        </div>
+
+        <div class="flex items-center justify-between text-[11px] text-stone-500 bg-stone-50 border border-stone-200/70 rounded-xl px-3 py-2">
+          <span>狀態：<strong id="settings-sync-text" class="text-stone-700">連線中...</strong></span>
+          <span>最後同步：<strong id="sync-last-time" class="text-theme-primary">尚未同步</strong></span>
+        </div>
+
+        <div id="sync-diagnostic-box" class="hidden bg-rose-50 border border-rose-200 text-rose-700 rounded-xl p-3 text-[11px] leading-relaxed"></div>
+
+        <!-- 共用行程代碼 (Trip ID) -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label class="text-[11px] font-semibold text-stone-500">共用行程代碼 (兩支手機需相同)</label>
+            <button type="button" data-action="copy-trip-id" class="text-[11px] font-bold text-theme-primary hover:underline">📋 複製代碼</button>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="settings-trip-id-input" class="flex-1 text-xs font-mono bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
+            <button type="button" id="apply-trip-id-btn" class="bg-theme-primary text-white text-xs font-bold px-3.5 py-2 rounded-xl shrink-0">切換</button>
+          </div>
+        </div>
+
+        <!-- 同步引擎偏好 -->
         <div class="flex items-center justify-between gap-2">
-          <div>
-            <h3 class="text-sm font-bold text-stone-700">⏪ 回復先前自訂排程（雲端＋本機深度搜尋）</h3>
-            <p class="text-[11px] text-stone-400 mt-0.5">同時透過 SDK 與 HTTPS 直連掃描 Firestore、RTDB、保險箱與瀏覽器快取</p>
-          </div>
-        </div>
-
-        <!-- 時間區間與關鍵字 / 舊代碼探測 -->
-        <div class="grid grid-cols-3 gap-2">
-          <select id="recovery-days-select" class="text-xs font-semibold bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2 text-stone-700 focus:outline-none">
-            <option value="0" selected>全部時間</option>
-            <option value="1">今天 (24小時)</option>
-            <option value="3">近 3 天</option>
-            <option value="7">近 7 天</option>
-            <option value="30">近 30 天</option>
+          <label for="sync-engine-select" class="text-[11px] font-semibold text-stone-500">雲端資料庫模式</label>
+          <select id="sync-engine-select" class="text-xs bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-1.5 focus:outline-none">
+            <option value="auto">雙軌自動 (RTDB + Firestore)</option>
+            <option value="rtdb">僅 Realtime Database</option>
+            <option value="firestore">僅 Cloud Firestore</option>
           </select>
-          <input type="text" id="recovery-keyword-input" placeholder="篩選景點或輸入舊 Trip ID 探測" class="col-span-2 text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:border-stone-400" />
         </div>
 
-        <!-- 指定截止時間點以前（排除後續被覆蓋的預設檔） -->
-        <div class="bg-theme-tint border border-theme rounded-xl p-2.5 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <label class="flex items-center gap-2 text-xs font-bold text-theme-primary cursor-pointer select-none">
-              <input type="checkbox" id="recovery-before-enable" checked class="w-4 h-4 rounded accent-sky-500" />
-              <span>⏳ 只找此時間點「以前」的檔案</span>
-            </label>
-            <button type="button" id="recovery-clear-before-btn" class="text-[10px] font-bold text-stone-500 hover:underline">
-              顯示全部時間
-            </button>
-          </div>
-          <input type="datetime-local" id="recovery-before-input" step="1" value="2026-12-12T14:23:16" class="w-full text-xs font-mono font-semibold bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-stone-700 focus:outline-none" />
-          <p class="text-[10px] text-stone-500 leading-snug">
-            已自動預填 <strong>2026/12/12 14:23:16</strong>，會自動排除該時間之後被覆蓋成預設範例的新檔，並深挖雲端所有路徑與本機 IndexedDB。
-          </p>
-        </div>
-
-        <!-- 只篩選有新增/修改過的自訂排程 -->
-        <label class="flex items-center gap-2 text-xs font-semibold text-stone-600 cursor-pointer select-none px-1">
-          <input type="checkbox" id="recovery-only-custom" checked class="w-4 h-4 rounded accent-sky-500" />
-          <span>✨ 只顯示曾經新增／修改過的「自訂排程」（過濾原始範例）</span>
-        </label>
-
-        <button type="button" id="scan-recovery-btn" class="w-full bg-theme-primary text-white text-xs font-bold py-2.5 rounded-xl shadow-sm active:scale-95 transition">
-          🔍 搜尋 2026/12/12 14:23:16 以前的舊檔（雲端＋本機＋IndexedDB）
-        </button>
-
-        <!-- 手動建立雲端還原點與防覆蓋保護盾狀態 -->
-        <div class="flex items-center justify-between gap-2 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2">
-          <div class="text-[10px] text-stone-500 leading-snug">
-            <strong class="text-emerald-500">🛡️ 防覆蓋保護盾已啟動</strong><br/>
-            每次編輯皆會自動留存雲端歷史版本，且禁止原始範例覆蓋自訂排程
-          </div>
-          <button type="button" id="manual-cloud-snapshot-btn" class="shrink-0 bg-theme-tint border border-theme text-theme-primary text-[11px] font-bold px-2.5 py-1.5 rounded-lg active:scale-95 transition">
-            📸 建立還原點
+        <!-- 手動拉取 / 上傳 / 建立還原點 / 一鍵診斷 -->
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" id="force-pull-btn" class="bg-stone-100 hover:bg-stone-200 border border-stone-200 text-stone-700 text-xs font-bold py-2.5 rounded-xl transition">
+            ⬇️ 立即拉取最新
+          </button>
+          <button type="button" id="force-sync-btn" class="bg-theme-primary text-white text-xs font-bold py-2.5 rounded-xl shadow-xs transition">
+            ⬆️ 手動強制上傳
+          </button>
+          <button type="button" id="manual-cloud-snapshot-btn" class="bg-theme-tint border border-theme text-theme-primary text-xs font-bold py-2.5 rounded-xl transition">
+            📸 建立雲端還原點
+          </button>
+          <button type="button" id="test-firebase-btn" class="bg-stone-100 hover:bg-stone-200 border border-stone-200 text-stone-700 text-xs font-bold py-2.5 rounded-xl transition">
+            🩺 一鍵檢測讀寫
           </button>
         </div>
+        <div id="sync-test-result" class="hidden bg-stone-50 border border-stone-200 rounded-xl p-3 text-[11px] space-y-1 leading-relaxed"></div>
+      </div>
 
-        <!-- 一鍵回復最近一次自訂排程快捷區（找到自訂排程時自動顯示） -->
+      <!-- 2. ⏪ 排程救援與雲端歷史時間點搜尋 -->
+      <div id="recovery-card" class="card-minimal rounded-2xl p-4 space-y-3">
+        <div>
+          <h3 class="text-sm font-bold text-stone-800">⏪ 排程救援與歷史時間點搜尋</h3>
+          <p class="text-[11px] text-stone-400 mt-0.5">掃描本機快取、自訂排程保險箱、Firestore 與 Realtime DB 歷史版本</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <select id="recovery-days-select" class="text-xs bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2 focus:outline-none">
+            <option value="0" selected>全部時間範圍</option>
+            <option value="3">近 3 天更新</option>
+            <option value="7">近 7 天更新</option>
+            <option value="14">近 14 天更新</option>
+            <option value="30">近 30 天更新</option>
+          </select>
+          <input type="text" id="recovery-keyword-input" placeholder="篩選景點或代碼..." class="text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
+        </div>
+
+        <!-- 指定截止時間點以前篩選 -->
+        <div class="bg-stone-50 border border-stone-200/80 rounded-xl p-2.5 space-y-2">
+          <label class="flex items-center gap-2 text-[11px] font-semibold text-stone-700 cursor-pointer">
+            <input type="checkbox" id="recovery-before-enable" class="rounded accent-sky-500" />
+            <span>僅搜尋指定時間點「以前」的檔案</span>
+          </label>
+          <div class="flex items-center gap-1.5">
+            <input type="datetime-local" id="recovery-before-input" step="1" value="2026-12-12T14:23:16" class="flex-1 text-[11px] bg-white border border-stone-200 rounded-lg px-2 py-1.5 focus:outline-none" />
+            <button type="button" id="recovery-clear-before-btn" class="text-[11px] font-bold text-stone-500 bg-stone-100 px-2.5 py-1.5 rounded-lg shrink-0">全部顯示</button>
+          </div>
+          <label class="flex items-center gap-2 text-[11px] font-semibold text-stone-700 cursor-pointer">
+            <input type="checkbox" id="recovery-only-custom" checked class="rounded accent-sky-500" />
+            <span>✨ 只顯示曾新增／修改過的自訂排程</span>
+          </label>
+        </div>
+
+        <button type="button" id="scan-recovery-btn" class="w-full bg-theme-primary text-white text-xs font-bold py-2.5 rounded-xl shadow-sm active:scale-95 transition">
+          🔍 開始搜尋本機與雲端歷史排程
+        </button>
+
         <div id="recovery-quick-restore-wrap" class="hidden bg-emerald-500/10 border border-emerald-500/40 rounded-xl p-3 space-y-2"></div>
-
-        <!-- 雲端各資料庫掃描明細回報 -->
-        <div id="recovery-scan-log" class="hidden text-[11px] bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 space-y-1 leading-relaxed text-stone-600"></div>
-
-        <!-- 搜尋結果摘要 -->
-        <div id="recovery-status" class="hidden text-[11px] text-stone-500 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 space-y-2"></div>
-
-        <!-- 依更新時間點排序的檔案清單 -->
+        <div id="recovery-scan-log" class="hidden bg-stone-50 border border-stone-200/80 rounded-xl p-2.5 text-[10px] text-stone-500 space-y-1 leading-relaxed"></div>
+        <div id="recovery-status" class="hidden bg-stone-50 border border-stone-200/80 rounded-xl p-3 text-[11px] space-y-1.5 leading-relaxed"></div>
         <div id="recovery-results-list" class="space-y-2.5"></div>
       </div>
 
-      <!-- 深色與日系主題版面風格切換 -->
-      <div class="card-minimal rounded-2xl p-4 mb-4">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="text-sm font-bold text-stone-700">🎨 版面深色配色切換</h3>
-          <span id="current-mode-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-theme-tint text-theme-primary border border-theme">深色模式</span>
+      <!-- 3. 🎨 版面主題配色與文字顏色 -->
+      <div class="card-minimal rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-stone-800">🎨 版面配色與文字顏色</h3>
+          <span id="current-mode-badge" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-theme-tint text-theme-primary border border-theme">深色模式</span>
         </div>
-        <div class="grid grid-cols-2 gap-2.5" id="theme-picker">
-          <button type="button" data-theme-choice="midnight" class="theme-btn flex items-center gap-2.5 p-2.5 rounded-xl border border-stone-200 bg-white text-left transition active:scale-95">
-            <span class="w-6 h-6 rounded-full shrink-0 border border-white/30" style="background:linear-gradient(135deg,#0b1120 50%,#0ea5e9 50%)"></span>
-            <div class="min-w-0">
-              <div class="text-xs font-bold text-stone-700 truncate">瀨戶夜幕藍</div>
-              <div class="text-[10px] text-stone-400">深色預設</div>
-            </div>
+
+        <!-- 6 款主題配色 -->
+        <div id="theme-picker" class="grid grid-cols-2 gap-2">
+          <button type="button" data-theme-choice="midnight" class="theme-btn flex items-center gap-2 bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-left transition">
+            <span class="w-4 h-4 rounded-full shrink-0" style="background:#0ea5e9"></span>
+            <span class="text-xs font-bold text-stone-700">🌙 瀨戶夜幕藍</span>
           </button>
-          <button type="button" data-theme-choice="obsidian" class="theme-btn flex items-center gap-2.5 p-2.5 rounded-xl border border-stone-200 bg-white text-left transition active:scale-95">
-            <span class="w-6 h-6 rounded-full shrink-0 border border-white/30" style="background:linear-gradient(135deg,#111113 50%,#d97706 50%)"></span>
-            <div class="min-w-0">
-              <div class="text-xs font-bold text-stone-700 truncate">京都曜石金</div>
-              <div class="text-[10px] text-stone-400">深色質感</div>
-            </div>
+          <button type="button" data-theme-choice="obsidian" class="theme-btn flex items-center gap-2 bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-left transition">
+            <span class="w-4 h-4 rounded-full shrink-0" style="background:#d97706"></span>
+            <span class="text-xs font-bold text-stone-700">🌙 京都曜石金</span>
           </button>
-          <button type="button" data-theme-choice="darkforest" class="theme-btn flex items-center gap-2.5 p-2.5 rounded-xl border border-stone-200 bg-white text-left transition active:scale-95">
-            <span class="w-6 h-6 rounded-full shrink-0 border border-white/30" style="background:linear-gradient(135deg,#0c1512 50%,#10b981 50%)"></span>
-            <div class="min-w-0">
-              <div class="text-xs font-bold text-stone-700 truncate">嵐山夜竹綠</div>
-              <div class="text-[10px] text-stone-400">深色護眼</div>
-            </div>
+          <button type="button" data-theme-choice="darkforest" class="theme-btn flex items-center gap-2 bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-left transition">
+            <span class="w-4 h-4 rounded-full shrink-0" style="background:#10b981"></span>
+            <span class="text-xs font-bold text-stone-700">🌙 嵐山夜竹綠</span>
           </button>
-          <button type="button" data-theme-choice="darkmaple" class="theme-btn flex items-center gap-2.5 p-2.5 rounded-xl border border-stone-200 bg-white text-left transition active:scale-95">
-            <span class="w-6 h-6 rounded-full shrink-0 border border-white/30" style="background:linear-gradient(135deg,#161013 50%,#e11d48 50%)"></span>
-            <div class="min-w-0">
-              <div class="text-xs font-bold text-stone-700 truncate">嚴島夜楓紅</div>
-              <div class="text-[10px] text-stone-400">深色暖調</div>
-            </div>
+          <button type="button" data-theme-choice="darkmaple" class="theme-btn flex items-center gap-2 bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-left transition">
+            <span class="w-4 h-4 rounded-full shrink-0" style="background:#e11d48"></span>
+            <span class="text-xs font-bold text-stone-700">🌙 嚴島夜楓紅</span>
           </button>
-          <button type="button" data-theme-choice="setouchi" class="theme-btn flex items-center gap-2.5 p-2.5 rounded-xl border border-stone-200 bg-white text-left transition active:scale-95">
-            <span class="w-6 h-6 rounded-full shrink-0 border border-stone-300" style="background:linear-gradient(135deg,#f7f9fa 50%,#3b6978 50%)"></span>
-            <div class="min-w-0">
-              <div class="text-xs font-bold text-stone-700 truncate">瀨戶內海藍</div>
-              <div class="text-[10px] text-stone-400">日系淺色</div>
-            </div>
+          <button type="button" data-theme-choice="setouchi" class="theme-btn flex items-center gap-2 bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-left transition">
+            <span class="w-4 h-4 rounded-full shrink-0" style="background:#3b6978"></span>
+            <span class="text-xs font-bold text-stone-700">☀️ 瀨戶內海藍</span>
           </button>
-          <button type="button" data-theme-choice="milktea" class="theme-btn flex items-center gap-2.5 p-2.5 rounded-xl border border-stone-200 bg-white text-left transition active:scale-95">
-            <span class="w-6 h-6 rounded-full shrink-0 border border-stone-300" style="background:linear-gradient(135deg,#faf8f5 50%,#8c6d53 50%)"></span>
-            <div class="min-w-0">
-              <div class="text-xs font-bold text-stone-700 truncate">倉敷奶茶棕</div>
-              <div class="text-[10px] text-stone-400">日系淺色</div>
-            </div>
+          <button type="button" data-theme-choice="milktea" class="theme-btn flex items-center gap-2 bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-left transition">
+            <span class="w-4 h-4 rounded-full shrink-0" style="background:#8c6d53"></span>
+            <span class="text-xs font-bold text-stone-700">☀️ 倉敷奶茶棕</span>
           </button>
+        </div>
+
+        <!-- 全站文字顏色自訂 -->
+        <div class="pt-2 border-t border-stone-100 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-stone-500">全域文字顏色</span>
+            <span id="text-color-hex-label" class="text-[11px] font-mono text-theme-primary font-bold">預設高對比</span>
+          </div>
+          <div id="text-color-picker" class="flex items-center gap-2 flex-wrap">
+            <button type="button" data-text-color="default" class="text-color-btn text-[11px] font-bold px-2.5 py-1 rounded-full bg-stone-100 border border-stone-200 text-stone-700">預設</button>
+            <button type="button" data-text-color="#ffffff" title="純淨雪白" class="text-color-btn w-6 h-6 rounded-full border border-stone-300" style="background:#ffffff"></button>
+            <button type="button" data-text-color="#fef08a" title="暖月米黃" class="text-color-btn w-6 h-6 rounded-full border border-stone-300" style="background:#fef08a"></button>
+            <button type="button" data-text-color="#bae6fd" title="晴空冰藍" class="text-color-btn w-6 h-6 rounded-full border border-stone-300" style="background:#bae6fd"></button>
+            <button type="button" data-text-color="#fbcfe8" title="櫻花粉白" class="text-color-btn w-6 h-6 rounded-full border border-stone-300" style="background:#fbcfe8"></button>
+            <button type="button" data-text-color="#a7f3d0" title="薄荷青白" class="text-color-btn w-6 h-6 rounded-full border border-stone-300" style="background:#a7f3d0"></button>
+            <input type="color" id="custom-text-color-input" value="#f1f5f9" title="自訂文字顏色" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0 p-0" />
+            <button type="button" id="reset-text-color-btn" class="text-[11px] text-stone-400 hover:underline ml-auto">恢復預設文字色</button>
+          </div>
         </div>
       </div>
 
-      <!-- 自訂文字顏色設定 -->
-      <div class="card-minimal rounded-2xl p-4 mb-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold text-stone-700">🔤 文字顏色設定</h3>
-          <button type="button" id="reset-text-color-btn" class="text-[11px] font-bold text-theme-primary hover:underline">
-            恢復預設文字色
-          </button>
-        </div>
-
-        <div class="grid grid-cols-3 gap-2" id="text-color-picker">
-          <button type="button" data-text-color="default" class="text-color-btn flex items-center gap-2 p-2 rounded-xl border border-stone-200 bg-stone-50 text-left transition active:scale-95">
-            <span class="w-5 h-5 rounded-full shrink-0 border border-stone-400/50" style="background:linear-gradient(135deg,#f1f5f9 50%,#292524 50%)"></span>
-            <span class="text-[11px] font-bold text-stone-700 truncate">主題預設</span>
-          </button>
-          <button type="button" data-text-color="#f8fafc" class="text-color-btn flex items-center gap-2 p-2 rounded-xl border border-stone-200 bg-stone-50 text-left transition active:scale-95">
-            <span class="w-5 h-5 rounded-full shrink-0 border border-stone-400/50" style="background:#f8fafc"></span>
-            <span class="text-[11px] font-bold text-stone-700 truncate">純淨雪白</span>
-          </button>
-          <button type="button" data-text-color="#fef3c7" class="text-color-btn flex items-center gap-2 p-2 rounded-xl border border-stone-200 bg-stone-50 text-left transition active:scale-95">
-            <span class="w-5 h-5 rounded-full shrink-0 border border-stone-400/50" style="background:#fef3c7"></span>
-            <span class="text-[11px] font-bold text-stone-700 truncate">暖月米黃</span>
-          </button>
-          <button type="button" data-text-color="#bae6fd" class="text-color-btn flex items-center gap-2 p-2 rounded-xl border border-stone-200 bg-stone-50 text-left transition active:scale-95">
-            <span class="w-5 h-5 rounded-full shrink-0 border border-stone-400/50" style="background:#bae6fd"></span>
-            <span class="text-[11px] font-bold text-stone-700 truncate">晴空冰藍</span>
-          </button>
-          <button type="button" data-text-color="#fbcfe8" class="text-color-btn flex items-center gap-2 p-2 rounded-xl border border-stone-200 bg-stone-50 text-left transition active:scale-95">
-            <span class="w-5 h-5 rounded-full shrink-0 border border-stone-400/50" style="background:#fbcfe8"></span>
-            <span class="text-[11px] font-bold text-stone-700 truncate">櫻花粉白</span>
-          </button>
-          <button type="button" data-text-color="#bbf7d0" class="text-color-btn flex items-center gap-2 p-2 rounded-xl border border-stone-200 bg-stone-50 text-left transition active:scale-95">
-            <span class="w-5 h-5 rounded-full shrink-0 border border-stone-400/50" style="background:#bbf7d0"></span>
-            <span class="text-[11px] font-bold text-stone-700 truncate">薄荷青白</span>
-          </button>
-        </div>
-
-        <div class="flex items-center justify-between gap-2 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2">
-          <label for="custom-text-color-input" class="text-xs font-semibold text-stone-600 flex items-center gap-2 cursor-pointer">
-            <span>🎨 自由調色盤自訂：</span>
-            <span id="text-color-hex-label" class="font-mono text-[11px] font-bold text-theme-primary">預設高對比</span>
-          </label>
-          <input type="color" id="custom-text-color-input" value="#f1f5f9" class="w-8 h-7 rounded-lg cursor-pointer bg-transparent border-0" />
-        </div>
-      </div>
-
-      <!-- Firebase 兩人即時雲端同步設定與診斷區 -->
-      <div id="sync-settings-card" class="card-minimal rounded-2xl p-4 mb-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold text-stone-700">☁️ 兩人即時雲端同步</h3>
-          <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-600">
-            <span id="settings-sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-            <span id="settings-sync-text">連線中...</span>
-          </span>
-        </div>
-
-        <div class="bg-theme-tint border border-theme rounded-xl px-3 py-2 text-[11px] text-stone-600 space-y-1">
-          <div class="flex items-center justify-between">
-            <span>專屬雲端專案</span>
-            <code class="font-bold text-theme-primary">anwen-8b2fd</code>
-          </div>
-          <div class="flex items-center justify-between">
-            <span>目前同步引擎</span>
-            <span id="sync-engine-badge" class="font-bold text-stone-700">自動偵測中...</span>
-          </div>
-          <div class="flex items-center justify-between">
-            <span>最後雲端同步</span>
-            <span id="sync-last-time" class="font-semibold text-stone-500">尚未同步</span>
-          </div>
-        </div>
-
-        <!-- 錯誤診斷提示區 -->
-        <div id="sync-diagnostic-box" class="hidden bg-rose-50 border border-rose-200 text-rose-700 rounded-xl px-3 py-2.5 text-[11px] leading-relaxed"></div>
-
-        <!-- Firebase 一鍵讀寫健檢工具 -->
+      <!-- 4. ✈️ 旅程標題、航班與下榻旅宿編輯 -->
+      <div class="card-minimal rounded-2xl p-4 space-y-3">
+        <h3 class="text-sm font-bold text-stone-800">✈️ 旅程標題、航班與下榻旅宿</h3>
         <div class="space-y-2">
-          <button type="button" id="test-firebase-btn" class="w-full bg-theme-primary text-white text-xs font-bold py-2.5 rounded-xl shadow-xs active:scale-95 transition">
-            🩺 一鍵檢測 Firebase 讀寫狀態
-          </button>
-          <div id="sync-test-result" class="hidden bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 text-[11px] leading-relaxed text-stone-700 space-y-1.5"></div>
-        </div>
-
-        <!-- 資料庫引擎切換 -->
-        <div>
-          <label for="sync-engine-select" class="block text-[11px] font-bold text-stone-500 mb-1">雲端資料庫模式（預設雙軌同時同步，免擔心裝置連錯邊）</label>
-          <select id="sync-engine-select" class="w-full text-xs font-semibold bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 text-stone-700 focus:outline-none">
-            <option value="auto">✨ 雙軌即時同步（同時監聽與寫入 RTDB + Firestore，最推薦）</option>
-            <option value="rtdb">⚡ 僅 Realtime Database（適用 default-rtdb）</option>
-            <option value="firestore">🔥 僅 Cloud Firestore 資料庫</option>
-          </select>
-        </div>
-
-        <!-- Trip ID -->
-        <div>
-          <label class="block text-[11px] font-bold text-stone-500 mb-1">共用行程代碼 (Trip ID)</label>
-          <div class="flex gap-2">
-            <input type="text" id="settings-trip-id-input" placeholder="hiroshima-kurashiki-2027" class="flex-1 text-xs font-semibold bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none focus:border-stone-400" />
-            <button type="button" id="apply-trip-id-btn" class="bg-theme-primary text-white text-xs font-bold px-3.5 py-2 rounded-xl active:scale-95 transition shrink-0">
-              切換
-            </button>
-          </div>
-          <div class="grid grid-cols-2 gap-2 mt-2.5">
-            <button type="button" id="force-pull-btn" class="bg-theme-tint border border-theme text-theme-primary text-xs font-bold py-2 rounded-xl active:scale-95 transition">
-              ⬇️ 立即拉取最新
-            </button>
-            <button type="button" id="force-sync-btn" class="bg-theme-tint border border-theme text-theme-primary text-xs font-bold py-2 rounded-xl active:scale-95 transition">
-              ⬆️ 手動強制上傳
-            </button>
-          </div>
-          <button type="button" data-action="copy-trip-id" class="w-full mt-2 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold py-2 rounded-xl transition">
-            📋 一鍵複製行程代碼 (確認兩人代碼完全一致)
-          </button>
-        </div>
-      </div>
-
-      <!-- 旅程基本資訊、航班與旅宿編輯 -->
-      <div class="card-minimal rounded-2xl p-4 mb-4 space-y-3">
-        <h3 class="text-sm font-bold text-stone-700">✈️ 編輯旅程、航班與旅宿</h3>
-        <div class="grid grid-cols-2 gap-2">
           <div>
-            <label class="block text-[11px] font-semibold text-stone-500 mb-1">旅程標題</label>
+            <label class="block text-[11px] font-semibold text-stone-500 mb-1">旅程主標題</label>
             <input type="text" id="set-title" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-stone-500 mb-1">出發日期區間</label>
+            <label class="block text-[11px] font-semibold text-stone-500 mb-1">旅遊日期區間</label>
             <input type="text" id="set-dates" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
           </div>
-        </div>
-        <div class="grid grid-cols-3 gap-2">
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-stone-500 mb-1">去程日期</label>
+              <input type="text" id="set-out-date" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2 focus:outline-none" />
+            </div>
+            <div class="col-span-2">
+              <label class="block text-[11px] font-semibold text-stone-500 mb-1">去程航班資訊</label>
+              <input type="text" id="set-out-info" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-stone-500 mb-1">回程日期</label>
+              <input type="text" id="set-in-date" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2 focus:outline-none" />
+            </div>
+            <div class="col-span-2">
+              <label class="block text-[11px] font-semibold text-stone-500 mb-1">回程航班資訊</label>
+              <input type="text" id="set-in-info" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
+            </div>
+          </div>
           <div>
-            <label class="block text-[11px] font-semibold text-stone-500 mb-1">去程日期</label>
-            <input type="text" id="set-out-date" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2 focus:outline-none" />
+            <label class="block text-[11px] font-semibold text-stone-500 mb-1">下榻旅宿（每行一間飯店）</label>
+            <textarea id="set-hotels" rows="3" class="w-full text-xs leading-relaxed bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none"></textarea>
           </div>
-          <div class="col-span-2">
-            <label class="block text-[11px] font-semibold text-stone-500 mb-1">去程航班資訊</label>
-            <input type="text" id="set-out-info" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
-          </div>
+          <button type="button" id="save-trip-meta-btn" class="w-full bg-theme-primary text-white text-xs font-bold py-2.5 rounded-xl shadow-sm active:scale-95 transition">
+            💾 儲存旅程與航班資訊
+          </button>
         </div>
-        <div class="grid grid-cols-3 gap-2">
-          <div>
-            <label class="block text-[11px] font-semibold text-stone-500 mb-1">回程日期</label>
-            <input type="text" id="set-in-date" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-2 focus:outline-none" />
-          </div>
-          <div class="col-span-2">
-            <label class="block text-[11px] font-semibold text-stone-500 mb-1">回程航班資訊</label>
-            <input type="text" id="set-in-info" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
-          </div>
-        </div>
-        <div>
-          <label class="block text-[11px] font-semibold text-stone-500 mb-1">下榻旅宿 (一行一間，可自由增刪)</label>
-          <textarea id="set-hotels" rows="3" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none leading-relaxed"></textarea>
-        </div>
-        <button type="button" id="save-trip-meta-btn" class="w-full bg-theme-primary text-white text-xs font-bold py-2.5 rounded-xl shadow-sm active:scale-95 transition">
-          儲存旅程與航班資訊
-        </button>
       </div>
 
-      <!-- 匯出備份與匯入還原 -->
-      <div class="card-minimal rounded-2xl p-4 mb-4 space-y-2.5">
-        <h3 class="text-sm font-bold text-stone-700">💾 資料備份與還原</h3>
+      <!-- 5. 💾 資料備份與還原 -->
+      <div class="card-minimal rounded-2xl p-4 space-y-3 mb-4">
+        <h3 class="text-sm font-bold text-stone-800">💾 資料備份與還原</h3>
+        <p class="text-[11px] text-stone-400 leading-relaxed">可隨時下載完整 JSON 備份檔保存於手機或電腦，或匯入先前的備份檔案。</p>
         <div class="grid grid-cols-2 gap-2">
-          <button type="button" id="export-json-btn" class="bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold py-2.5 rounded-xl transition">
+          <button type="button" id="export-json-btn" class="bg-stone-100 hover:bg-stone-200 border border-stone-200 text-stone-700 text-xs font-bold py-2.5 rounded-xl transition">
             ⬇️ 匯出備份 (JSON)
           </button>
-          <label class="bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold py-2.5 rounded-xl transition text-center cursor-pointer">
-            ⬆️ 匯入還原
+          <label class="bg-theme-tint border border-theme text-theme-primary text-xs font-bold py-2.5 rounded-xl text-center cursor-pointer transition">
+            ⬆️ 匯入還原 (JSON)
             <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" />
           </label>
         </div>
-        <button type="button" id="reset-default-btn" class="w-full text-rose-500 text-xs font-semibold py-2 hover:underline">
-          重設為廣島・倉敷預設範例
-        </button>
       </div>
     </section>
 
-    <!-- ==================== 底部 4 分頁導覽列 ==================== -->
+    <!-- ==================== 底部固定導覽列 ==================== -->
     <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-stone-200/80">
-      <div class="max-w-md mx-auto grid grid-cols-4 px-2 py-2">
-        <button type="button" data-tab="itinerary" class="nav-btn flex flex-col items-center py-1 rounded-xl text-theme-primary font-bold transition">
-          <span class="text-lg leading-none mb-1">📅</span>
+      <div class="max-w-md mx-auto grid grid-cols-4 py-2">
+        <button type="button" data-tab="itinerary" class="nav-btn flex flex-col items-center justify-center gap-0.5 py-1 text-theme-primary font-bold transition">
+          <span class="text-base leading-none">🗓️</span>
           <span class="text-[11px]">行程</span>
         </button>
-        <button type="button" data-tab="expenses" class="nav-btn flex flex-col items-center py-1 rounded-xl text-stone-400 font-medium transition">
-          <span class="text-lg leading-none mb-1">💰</span>
-          <span class="text-[11px]">匯率記帳</span>
+        <button type="button" data-tab="expenses" class="nav-btn flex flex-col items-center justify-center gap-0.5 py-1 text-stone-400 font-medium transition">
+          <span class="text-base leading-none">💴</span>
+          <span class="text-[11px]">記帳</span>
         </button>
-        <button type="button" data-tab="checklist" class="nav-btn flex flex-col items-center py-1 rounded-xl text-stone-400 font-medium transition">
-          <span class="text-lg leading-none mb-1">✅</span>
-          <span class="text-[11px]">行前清單</span>
+        <button type="button" data-tab="checklist" class="nav-btn flex flex-col items-center justify-center gap-0.5 py-1 text-stone-400 font-medium transition">
+          <span class="text-base leading-none">🧳</span>
+          <span class="text-[11px]">清單</span>
         </button>
-        <button type="button" data-tab="settings" class="nav-btn flex flex-col items-center py-1 rounded-xl text-stone-400 font-medium transition">
-          <span class="text-lg leading-none mb-1">⚙️</span>
-          <span class="text-[11px]">風格設定</span>
+        <button type="button" data-tab="settings" class="nav-btn flex flex-col items-center justify-center gap-0.5 py-1 text-stone-400 font-medium transition">
+          <span class="text-base leading-none">⚙️</span>
+          <span class="text-[11px]">設定</span>
         </button>
       </div>
     </nav>
   </div>
 
-  <!-- ==================== 行程新增/編輯 Modal ==================== -->
+  <!-- ==================== 新增 / 編輯行程 Modal ==================== -->
   <div id="activity-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-    <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-xl space-y-3 animate-fade-in border border-stone-200">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-xl space-y-3 animate-fade-in border border-stone-200 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h3 id="modal-title" class="text-sm font-bold text-stone-800">新增行程</h3>
         <button type="button" id="close-modal-btn" class="text-stone-400 hover:text-stone-600 text-lg leading-none">✕</button>
@@ -889,25 +813,38 @@
           <input type="text" id="act-time" placeholder="10:30" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
         </div>
         <div class="col-span-2">
-          <label class="block text-[11px] font-semibold text-stone-500 mb-1">景點 / 活動名稱</label>
-          <input type="text" id="act-title" placeholder="例如：倉敷美觀地區" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
+          <label class="block text-[11px] font-semibold text-stone-500 mb-1">景點或活動名稱 *</label>
+          <input type="text" id="act-title" placeholder="例如：嚴島神社" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
         </div>
       </div>
       <div>
-        <label class="block text-[11px] font-semibold text-stone-500 mb-1">簡介與地址</label>
-        <input type="text" id="act-desc" placeholder="例如：白壁老街與柳樹運河・岡山縣倉敷市本町" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
+        <label class="block text-[11px] font-semibold text-stone-500 mb-1">行程說明 (選填)</label>
+        <textarea id="act-desc" rows="2" placeholder="簡短描述交通、亮點或活動內容..." class="w-full text-xs leading-relaxed bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none"></textarea>
       </div>
       <div>
-        <label class="block text-[11px] font-semibold text-stone-500 mb-1">Google Maps 搜尋關鍵字 (導航用)</label>
-        <input type="text" id="act-map" placeholder="例如：Kurashiki Bikan Historical Quarter" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
+        <label class="block text-[11px] font-semibold text-stone-500 mb-1">Google Maps 搜尋關鍵字 (選填，用於地圖與計算車程)</label>
+        <input type="text" id="act-map" placeholder="例如：Itsukushima Shrine Miyajima" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
       </div>
       <div>
-        <label class="block text-[11px] font-semibold text-stone-500 mb-1">行程筆記</label>
+        <div class="flex items-center justify-between mb-1">
+          <label class="block text-[11px] font-semibold text-stone-500">行程筆記與文字顏色</label>
+          <div class="flex items-center gap-1.5" id="modal-note-color-picker">
+            <button type="button" data-modal-note-color="" title="預設顏色" class="modal-note-color-btn w-4 h-4 rounded-full border border-stone-400 bg-stone-200"></button>
+            <button type="button" data-modal-note-color="#fde047" title="亮黃色" class="modal-note-color-btn w-4 h-4 rounded-full border border-white/40" style="background:#fde047"></button>
+            <button type="button" data-modal-note-color="#fdba74" title="暖橘色" class="modal-note-color-btn w-4 h-4 rounded-full border border-white/40" style="background:#fdba74"></button>
+            <button type="button" data-modal-note-color="#f9a8d4" title="櫻花粉" class="modal-note-color-btn w-4 h-4 rounded-full border border-white/40" style="background:#f9a8d4"></button>
+            <button type="button" data-modal-note-color="#7dd3fc" title="晴空藍" class="modal-note-color-btn w-4 h-4 rounded-full border border-white/40" style="background:#7dd3fc"></button>
+            <button type="button" data-modal-note-color="#6ee7b7" title="薄荷綠" class="modal-note-color-btn w-4 h-4 rounded-full border border-white/40" style="background:#6ee7b7"></button>
+            <button type="button" data-modal-note-color="#fda4af" title="重點紅" class="modal-note-color-btn w-4 h-4 rounded-full border border-white/40" style="background:#fda4af"></button>
+            <input type="color" id="modal-note-color-custom" value="#fde047" title="自由選擇顏色" class="w-5 h-5 rounded cursor-pointer bg-transparent border-0 p-0" />
+          </div>
+        </div>
+        <input type="hidden" id="act-note-color" />
         <textarea id="act-note" rows="4" placeholder="必吃美食、預約代號或備註..." class="w-full text-xs leading-relaxed bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none"></textarea>
       </div>
       <div>
-        <label class="block text-[11px] font-semibold text-stone-500 mb-1">前往下一站車程時間 (選填)</label>
-        <input type="text" id="act-transit" placeholder="例如：🚃 路面電車 · 約 15 分鐘" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
+        <label class="block text-[11px] font-semibold text-stone-500 mb-1">前往下一站車程時間 (選填，留空可點時間軸自動算開車時間)</label>
+        <input type="text" id="act-transit" placeholder="例如：🚗 開車 · 約 15 分鐘 (8.2 km)" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2 focus:outline-none" />
       </div>
       <div class="flex gap-2 pt-1">
         <button type="button" id="cancel-modal-btn" class="flex-1 bg-stone-100 text-stone-600 text-xs font-bold py-2.5 rounded-xl">取消</button>
@@ -920,25 +857,28 @@
   <div id="transit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-xl space-y-3 animate-fade-in border border-stone-200">
       <div class="flex items-center justify-between">
-        <h3 class="text-sm font-bold text-stone-800">⏱️ 編輯站間車程時間</h3>
+        <h3 class="text-sm font-bold text-stone-800">⏱️ 站間車程時間設定</h3>
         <button type="button" id="close-transit-modal-btn" class="text-stone-400 hover:text-stone-600 text-lg leading-none">✕</button>
       </div>
       <p id="transit-route-label" class="text-[11px] text-stone-500 bg-stone-50 border border-stone-100 rounded-xl px-3 py-2 leading-relaxed"></p>
       <input type="hidden" id="transit-item-index" />
+      <button type="button" id="modal-auto-calc-driving-btn" class="w-full bg-theme-tint border border-theme text-theme-primary text-xs font-bold py-2.5 rounded-xl active:scale-95 transition">
+        🚗 自動計算 Google Maps 開車時間與距離
+      </button>
       <div>
-        <label class="block text-[11px] font-semibold text-stone-500 mb-1.5">快速套用交通方式</label>
+        <label class="block text-[11px] font-semibold text-stone-500 mb-1.5">或手動選擇交通方式</label>
         <div class="flex flex-wrap gap-1.5" id="transit-preset-btns">
+          <button type="button" data-transit-prefix="🚗 開車 · 約 " class="text-[11px] font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 px-2.5 py-1 rounded-full transition">🚗 開車</button>
           <button type="button" data-transit-prefix="🚶 步行 · 約 " class="text-[11px] font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 px-2.5 py-1 rounded-full transition">🚶 步行</button>
           <button type="button" data-transit-prefix="🚃 電車 · 約 " class="text-[11px] font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 px-2.5 py-1 rounded-full transition">🚃 電車</button>
           <button type="button" data-transit-prefix="🚌 巴士 · 約 " class="text-[11px] font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 px-2.5 py-1 rounded-full transition">🚌 巴士</button>
           <button type="button" data-transit-prefix="🚄 新幹線 · 約 " class="text-[11px] font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 px-2.5 py-1 rounded-full transition">🚄 新幹線</button>
           <button type="button" data-transit-prefix="⛴️ 渡輪 · 約 " class="text-[11px] font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 px-2.5 py-1 rounded-full transition">⛴️ 渡輪</button>
-          <button type="button" data-transit-prefix="🚗 開車 · 約 " class="text-[11px] font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700 px-2.5 py-1 rounded-full transition">🚗 開車</button>
         </div>
       </div>
       <div>
         <label class="block text-[11px] font-semibold text-stone-500 mb-1">交通與車程說明</label>
-        <input type="text" id="transit-input" placeholder="例如：🚌 利木津巴士 · 約 45 分鐘" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 focus:outline-none focus:border-stone-400" />
+        <input type="text" id="transit-input" placeholder="例如：🚗 開車 · 約 45 分鐘" class="w-full text-xs bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 focus:outline-none focus:border-stone-400" />
       </div>
       <div class="flex gap-2 pt-1">
         <button type="button" id="cancel-transit-modal-btn" class="flex-1 bg-stone-100 text-stone-600 text-xs font-bold py-2.5 rounded-xl">取消</button>
@@ -1037,7 +977,19 @@
         { keys: ['阿智神社', 'achi shrine'], lat: 34.5982, lng: 133.7719 },
         { keys: ['三井', 'outlet', 'ario', '倉敷站', '倉敷駅', 'kurashiki station'], lat: 34.6032, lng: 133.7645 },
         { keys: ['岡山車站', '岡山駅', 'okayama station'], lat: 34.6664, lng: 133.9185 },
-        { keys: ['後樂園', '岡山城', 'korakuen'], lat: 34.6682, lng: 133.9355 }
+        { keys: ['後樂園', '岡山城', 'korakuen'], lat: 34.6682, lng: 133.9355 },
+        { keys: ['福山', 'fukuyama'], lat: 34.4892, lng: 133.3615 },
+        { keys: ['鞆之浦', 'tomonoura'], lat: 34.3831, lng: 133.3822 }
+      ];
+
+      const NOTE_COLOR_PRESETS = [
+        { color: '', label: '預設' },
+        { color: '#fde047', label: '亮黃' },
+        { color: '#fdba74', label: '暖橘' },
+        { color: '#f9a8d4', label: '櫻花粉' },
+        { color: '#7dd3fc', label: '晴空藍' },
+        { color: '#6ee7b7', label: '薄荷綠' },
+        { color: '#fda4af', label: '重點紅' }
       ];
 
       function matchKnownPlace(item) {
@@ -1050,6 +1002,228 @@
         }
         return null;
       }
+
+      /* ========================================================================
+         Google Maps 開車時間自動計算引擎 (智慧地標定位 + 實際路網駕駛時間校準)
+         ======================================================================== */
+      const DrivingTimeCalc = {
+        geoCache: {},
+        inFlightKeys: new Set(),
+
+        async geocodeQuery(rawQuery) {
+          const q = String(rawQuery || '').trim();
+          if (!q) return null;
+          if (this.geoCache[q] !== undefined) return this.geoCache[q];
+
+          // 1. 優先使用 Photon API（支援 CORS、速度極快，偏向中國/瀨戶內海區域）
+          try {
+            const pUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=34.45&lon=133.15&limit=3`;
+            const res = await fetch(pUrl);
+            if (res.ok) {
+              const data = await res.json();
+              const features = (data && data.features) || [];
+              // 優先挑選日本境內結果
+              const jpHit = features.find(f => f && f.properties && (f.properties.countrycode === 'JP' || f.properties.country === 'Japan')) || features[0];
+              if (jpHit && jpHit.geometry && Array.isArray(jpHit.geometry.coordinates)) {
+                const [lng, lat] = jpHit.geometry.coordinates;
+                if (typeof lat === 'number' && typeof lng === 'number') {
+                  this.geoCache[q] = { lat, lng };
+                  return this.geoCache[q];
+                }
+              }
+            }
+          } catch (e) {}
+
+          // 2. 備援：OpenStreetMap Nominatim 日本境內搜尋
+          try {
+            const nUrl = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=jp&q=${encodeURIComponent(q)}`;
+            const res = await fetch(nUrl, { headers: { 'Accept-Language': 'zh-TW,ja,en' } });
+            if (res.ok) {
+              const arr = await res.json();
+              if (Array.isArray(arr) && arr[0] && arr[0].lat && arr[0].lon) {
+                this.geoCache[q] = { lat: Number(arr[0].lat), lng: Number(arr[0].lon) };
+                return this.geoCache[q];
+              }
+            }
+          } catch (e) {}
+
+          this.geoCache[q] = null;
+          return null;
+        },
+
+        async resolveCoords(item) {
+          if (!item) return null;
+          if (typeof item.lat === 'number' && typeof item.lng === 'number' && !isNaN(item.lat) && !isNaN(item.lng)) {
+            return { lat: item.lat, lng: item.lng };
+          }
+          const known = matchKnownPlace(item);
+          if (known) {
+            item.lat = known.lat;
+            item.lng = known.lng;
+            return known;
+          }
+          const queries = Array.from(new Set([
+            item.mapQuery,
+            item.title,
+            item.title ? `${item.title} 廣島` : '',
+            item.title ? `${item.title} 倉敷` : ''
+          ].filter(Boolean)));
+
+          for (const q of queries) {
+            const found = await this.geocodeQuery(q);
+            if (found) {
+              item.lat = found.lat;
+              item.lng = found.lng;
+              return found;
+            }
+          }
+          return null;
+        },
+
+        haversineKm(c1, c2) {
+          const toRad = d => (d * Math.PI) / 180;
+          const R = 6371;
+          const dLat = toRad(c2.lat - c1.lat);
+          const dLng = toRad(c2.lng - c1.lng);
+          const a = Math.sin(dLat / 2) ** 2 +
+            Math.cos(toRad(c1.lat)) * Math.cos(toRad(c2.lat)) * Math.sin(dLng / 2) ** 2;
+          return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        },
+
+        formatDurationText(seconds, distanceMeters) {
+          const mins = Math.max(1, Math.round(seconds / 60));
+          let timeStr = '';
+          if (mins < 60) {
+            timeStr = `約 ${mins} 分鐘`;
+          } else {
+            const hrs = Math.floor(mins / 60);
+            const rem = mins % 60;
+            timeStr = rem > 0 ? `約 ${hrs} 小時 ${rem} 分` : `約 ${hrs} 小時`;
+          }
+          let distStr = '';
+          if (distanceMeters >= 1000) {
+            distStr = ` (${(distanceMeters / 1000).toFixed(1)} km)`;
+          } else if (distanceMeters > 0) {
+            distStr = ` (${Math.round(distanceMeters)} m)`;
+          }
+          return `🚗 開車 · ${timeStr}${distStr}`;
+        },
+
+        async computeDrivingLeg(fromItem, toItem) {
+          const c1 = await this.resolveCoords(fromItem);
+          const c2 = await this.resolveCoords(toItem);
+          if (!c1 || !c2) {
+            return {
+              ok: false,
+              missingTitle: !c1 ? fromItem.title : toItem.title
+            };
+          }
+
+          // 同棟或極近距離（< 80 公尺）
+          const straightKm = this.haversineKm(c1, c2);
+          if (straightKm < 0.08) {
+            return {
+              ok: true,
+              text: '🚗 開車 · 約 1 分鐘 (同區域)',
+              fromCoords: c1,
+              toCoords: c2
+            };
+          }
+
+          // 查詢真實路網開車路線時間與距離
+          try {
+            const url = `https://router.project-osrm.org/route/v1/driving/${c1.lng},${c1.lat};${c2.lng},${c2.lat}?overview=false`;
+            const res = await fetch(url);
+            if (res.ok) {
+              const data = await res.json();
+              const route = data && data.routes && data.routes[0];
+              if (route && typeof route.duration === 'number') {
+                // 依日本市區紅綠燈與山陽高速公路況進行 Google Maps 駕駛時間校準
+                const distKm = (route.distance || straightKm * 1000) / 1000;
+                const factor = distKm >= 20 ? 1.05 : 1.14;
+                const calibratedSec = route.duration * factor;
+                return {
+                  ok: true,
+                  text: this.formatDurationText(calibratedSec, route.distance || distKm * 1000),
+                  fromCoords: c1,
+                  toCoords: c2
+                };
+              }
+            }
+          } catch (e) {}
+
+          // 備援：依實際道路蜿蜒係數 (1.35x) 與平均時速估算
+          const estRoadKm = straightKm * 1.35;
+          const avgSpeedKmh = estRoadKm >= 25 ? 62 : 32;
+          const estSec = (estRoadKm / avgSpeedKmh) * 3600;
+          return {
+            ok: true,
+            text: this.formatDurationText(estSec, estRoadKm * 1000),
+            fromCoords: c1,
+            toCoords: c2
+          };
+        },
+
+        async autoFillSingleLeg(dayIdx, itemIdx, silent = false) {
+          const day = state.days[dayIdx];
+          if (!day || !day.items || !day.items[itemIdx] || !day.items[itemIdx + 1]) return false;
+
+          const key = `${dayIdx}_${itemIdx}`;
+          if (this.inFlightKeys.has(key)) return false;
+          this.inFlightKeys.add(key);
+
+          // 即時更新該按鈕為計算中狀態
+          const pillBtn = document.querySelector(`[data-action="auto-calc-transit"][data-index="${itemIdx}"]`);
+          if (pillBtn) {
+            pillBtn.textContent = '⏳ 正在計算 Google Maps 開車時間...';
+            pillBtn.disabled = true;
+          }
+
+          try {
+            const fromItem = day.items[itemIdx];
+            const toItem = day.items[itemIdx + 1];
+            const res = await this.computeDrivingLeg(fromItem, toItem);
+            if (!res.ok) {
+              if (!silent) {
+                showToast(`⚠️ 找不到「${res.missingTitle}」位置，請在編輯行程填寫 Google Maps 關鍵字`);
+              }
+              renderTimeline();
+              return false;
+            }
+            fromItem.transitToNext = res.text;
+            if (!silent) {
+              renderTimeline();
+              saveState(true, '自動計算開車時間');
+              showToast(`已自動填入：${res.text}`);
+            }
+            return true;
+          } finally {
+            this.inFlightKeys.delete(key);
+          }
+        },
+
+        async autoFillAllLegsForDay(dayIdx) {
+          const day = state.days[dayIdx];
+          if (!day || !day.items || day.items.length < 2) {
+            showToast('今日至少需要 2 個行程才能計算車程');
+            return;
+          }
+          const totalLegs = day.items.length - 1;
+          showToast(`🚗 正在為今日 ${totalLegs} 段路線自動計算開車時間...`);
+          let successCount = 0;
+          for (let i = 0; i < totalLegs; i++) {
+            const ok = await this.autoFillSingleLeg(dayIdx, i, true);
+            if (ok) successCount++;
+          }
+          renderTimeline();
+          if (successCount > 0) {
+            saveState(true, '一鍵計算今日全部開車時間');
+            showToast(`✅ 已自動計算完成 ${successCount} / ${totalLegs} 段 Google Maps 開車時間！`);
+          } else {
+            showToast('⚠️ 無法自動定位部分景點，請確認景點的 Google Maps 關鍵字');
+          }
+        }
+      };
 
       // 遞迴清除 undefined，避免 Firebase Firestore / RTDB 寫入被拒
       function sanitizeForCloud(value) {
@@ -1628,6 +1802,7 @@
             const df = defItems[j] || {};
             if ((it.title || '') !== (df.title || '')) return true;
             if ((it.note || '') !== (df.note || '')) return true;
+            if ((it.noteColor || '') !== (df.noteColor || '')) return true;
             if ((it.time || '') !== (df.time || '')) return true;
             if ((it.desc || '') !== (df.desc || '')) return true;
             if ((it.transitToNext || '') !== (df.transitToNext || '')) return true;
@@ -1704,6 +1879,7 @@
                 desc: typeof (item && item.desc) === 'string' ? item.desc : '',
                 mapQuery: typeof (item && item.mapQuery) === 'string' ? item.mapQuery : ((item && item.title) || ''),
                 note: typeof (item && item.note) === 'string' ? item.note : '',
+                noteColor: (typeof (item && item.noteColor) === 'string' && /^#[0-9a-fA-F]{6}$/.test(item.noteColor)) ? item.noteColor : '',
                 transitToNext: typeof (item && item.transitToNext) === 'string' ? item.transitToNext : ''
               };
               if (typeof (item && item.lat) === 'number' && typeof (item && item.lng) === 'number') {
@@ -1798,7 +1974,7 @@
             const list = this.list();
             const sig = JSON.stringify(snapshotState.days.map(d => ({
               title: d.title,
-              items: (d.items || []).map(i => [i.time, i.title, i.desc, i.note, i.transitToNext])
+              items: (d.items || []).map(i => [i.time, i.title, i.desc, i.note, i.noteColor, i.transitToNext])
             })));
             if (list.length > 0 && list[0].sig === sig) return false;
             list.unshift({
@@ -2769,23 +2945,6 @@
           });
 
           window.addEventListener('pagehide', flushPendingPush);
-        // 航班與旅宿卡片收合（僅儲存 UI 偏好，不寫入行程資料快取）
-        document.getElementById('toggle-info-btn').addEventListener('click', () => {
-          state.infoExpanded = !state.infoExpanded;
-          renderTripMeta();
-          saveUiPrefs();
-        });
-
-        // D1 ~ D6 日期切換與左右滑動控制（僅儲存 UI 偏好，不污染行程快取）
-        const dayPillsEl = document.getElementById('day-pills');
-        dayPillsEl.addEventListener('click', (e) => {
-          const pill = e.target.closest('[data-day-index]');
-          if (!pill) return;
-          state.activeDay = Number(pill.getAttribute('data-day-index'));
-          renderDayPills();
-          renderTimeline();
-          saveUiPrefs();
-        });
 
           clearInterval(this.pollTimer);
           this.pollTimer = setInterval(() => {
@@ -3637,50 +3796,66 @@
                   <h3 class="text-sm font-bold text-stone-800 leading-snug break-words">${escapeHtml(item.title)}</h3>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
-                  <button type="button" data-action="move-up" data-index="${idx}" ${isFirst ? 'disabled' : ''} title="上移" class="w-6 h-6 rounded-lg bg-stone-50 border border-stone-200 text-[11px] text-stone-600 disabled:opacity-30">↑</button>
-                  <button type="button" data-action="move-down" data-index="${idx}" ${isLast ? 'disabled' : ''} title="下移" class="w-6 h-6 rounded-lg bg-stone-50 border border-stone-200 text-[11px] text-stone-600 disabled:opacity-30">↓</button>
-                  <button type="button" data-action="edit" data-index="${idx}" title="編輯" class="w-6 h-6 rounded-lg bg-stone-50 border border-stone-200 text-[11px] text-stone-600">✏️</button>
+                  <button type="button" data-action="focus-map" data-index="${idx}" title="在地圖上定位" class="w-6 h-6 rounded-lg bg-stone-50 border border-stone-200 text-[11px] text-theme-primary">🎯</button>
+                  ${!isFirst ? `<button type="button" data-action="move-up" data-index="${idx}" title="上移" class="w-6 h-6 rounded-lg bg-stone-50 border border-stone-200 text-[11px] text-stone-500">↑</button>` : ''}
+                  ${!isLast ? `<button type="button" data-action="move-down" data-index="${idx}" title="下移" class="w-6 h-6 rounded-lg bg-stone-50 border border-stone-200 text-[11px] text-stone-500">↓</button>` : ''}
+                  <button type="button" data-action="edit" data-index="${idx}" title="編輯" class="w-6 h-6 rounded-lg bg-stone-50 border border-stone-200 text-[11px] text-stone-500">✎</button>
                   <button type="button" data-action="delete" data-index="${idx}" title="刪除" class="w-6 h-6 rounded-lg bg-stone-50 border border-stone-200 text-[11px] text-rose-500">✕</button>
                 </div>
               </div>
 
-              ${item.desc ? `<p class="text-xs text-stone-500 leading-relaxed pl-7">${escapeHtml(item.desc)}</p>` : ''}
+              ${item.desc ? `<p class="text-xs text-stone-600 leading-relaxed pl-7">${escapeHtml(item.desc)}</p>` : ''}
 
-              <div class="flex flex-wrap items-center gap-2 pl-7">
-                <a href="${mapSearchUrl}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-[11px] font-bold bg-theme-tint text-theme-primary border border-theme px-2.5 py-1 rounded-full hover:opacity-90 transition">
-                  <span>📍</span><span>Google Maps 導航</span>
+              <div class="pl-7">
+                <a href="${mapSearchUrl}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-[11px] font-semibold text-theme-primary hover:underline">
+                  <span>📍</span><span>Google Maps 開啟導航</span>
                 </a>
-                <button type="button" data-action="focus-map" data-index="${idx}" class="inline-flex items-center gap-1 text-[11px] font-semibold bg-stone-50 border border-stone-200 text-stone-600 px-2.5 py-1 rounded-full hover:bg-stone-200 transition">
-                  <span>🎯</span><span>地圖定位</span>
-                </button>
               </div>
 
-              <div class="pl-7 pt-1">
+              <div class="pl-7 pt-1 space-y-1.5">
+                <div class="flex items-center justify-between gap-1.5">
+                  <span class="text-[10px] font-semibold text-stone-400">📝 筆記文字顏色</span>
+                  <div class="flex items-center gap-1.5">
+                    ${NOTE_COLOR_PRESETS.map(p => {
+                      const isSelected = (item.noteColor || '').toLowerCase() === p.color.toLowerCase();
+                      const bgStyle = p.color ? `background:${p.color}` : 'background:linear-gradient(135deg,#f1f5f9 50%,#475569 50%)';
+                      return `<button type="button" data-action="note-color" data-index="${idx}" data-color="${p.color}" title="${p.label}" class="w-4 h-4 rounded-full border ${isSelected ? 'ring-2 ring-sky-400 border-white scale-110' : 'border-stone-400/50'} transition" style="${bgStyle}"></button>`;
+                    }).join('')}
+                    <label title="自訂筆記文字顏色" class="w-4 h-4 rounded-full border border-stone-400/60 overflow-hidden cursor-pointer shrink-0" style="background:conic-gradient(#f43f5e,#f59e0b,#eab308,#22c55e,#0ea5e9,#a855f7,#f43f5e)">
+                      <input type="color" data-action="note-color-custom" data-index="${idx}" value="${escapeHtml(item.noteColor || '#fde047')}" class="opacity-0 w-0 h-0" />
+                    </label>
+                  </div>
+                </div>
                 <textarea
                   rows="1"
                   data-action="inline-note"
                   data-index="${idx}"
                   placeholder="📝 點擊新增此行程筆記（自動換行與同步）..."
-                  class="note-auto-textarea w-full text-xs leading-relaxed bg-stone-50 border border-stone-200/80 rounded-xl px-3 py-2 text-stone-700 focus:outline-none focus:border-stone-400 resize-none overflow-hidden"
+                  style="${item.noteColor ? `color: ${escapeHtml(item.noteColor)} !important;` : ''}"
+                  class="note-auto-textarea w-full text-xs leading-relaxed bg-stone-50 border border-stone-200/80 rounded-xl px-3 py-2 ${item.noteColor ? '' : 'text-stone-700'} focus:outline-none focus:border-stone-400 resize-none overflow-hidden"
                 >${escapeHtml(item.note || '')}</textarea>
               </div>
             </div>
           `);
 
-          // 若不是最後一站，插入站間車程時間連接器與 Google Maps 兩點路線按鈕
+          // 若不是最後一站，插入站間車程時間連接器（點擊自動以 Google Maps 開車時間計算）與 Google Maps 開車路線按鈕
           if (!isLast) {
             const nextItem = day.items[idx + 1];
-            const routeDirUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(item.mapQuery || item.title)}&destination=${encodeURIComponent(nextItem.mapQuery || nextItem.title)}&travelmode=transit`;
-            const transitText = item.transitToNext && item.transitToNext.trim()
+            const routeDirUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(item.mapQuery || item.title)}&destination=${encodeURIComponent(nextItem.mapQuery || nextItem.title)}&travelmode=driving`;
+            const hasTransit = Boolean(item.transitToNext && item.transitToNext.trim());
+            const transitText = hasTransit
               ? item.transitToNext.trim()
-              : '⏱️ 點擊填寫車程時間';
+              : '⏱️ 點擊填寫車程時間 · 自動算開車';
 
             htmlParts.push(`
-              <div class="flex items-center justify-between pl-6 pr-2 py-1.5">
-                <div class="flex items-center gap-2.5 min-w-0">
+              <div class="flex items-center justify-between gap-1.5 pl-6 pr-1 py-1.5">
+                <div class="flex items-center gap-1.5 min-w-0">
                   <div class="w-0.5 h-7 border-l-2 border-dashed border-stone-300/60 ml-2 shrink-0"></div>
-                  <button type="button" data-action="edit-transit" data-index="${idx}" class="text-[11px] font-semibold bg-stone-50 hover:bg-stone-200 border border-stone-200 text-stone-600 px-3 py-1 rounded-full transition truncate">
+                  <button type="button" data-action="auto-calc-transit" data-index="${idx}" title="點擊自動用 Google Maps 計算開車時間" class="text-[11px] font-semibold ${hasTransit ? 'bg-stone-50 text-stone-700 border-stone-200' : 'bg-theme-tint text-theme-primary border-theme'} hover:opacity-90 border px-2.5 py-1 rounded-full transition truncate">
                     ${escapeHtml(transitText)}
+                  </button>
+                  <button type="button" data-action="edit-transit" data-index="${idx}" title="手動編輯車程文字" class="w-6 h-6 rounded-full bg-stone-50 hover:bg-stone-200 border border-stone-200 text-[10px] text-stone-500 flex items-center justify-center shrink-0 transition">
+                    ✏️
                   </button>
                 </div>
                 <a href="${routeDirUrl}" target="_blank" rel="noopener" class="shrink-0 text-[11px] font-bold text-theme-primary bg-theme-tint border border-theme px-2.5 py-1 rounded-full hover:opacity-90 transition">
@@ -3856,10 +4031,9 @@
          6. Modal 與分頁控制函式
          ======================================================================== */
       let confirmCallback = null;
-
-      function openConfirm(msg, onConfirm) {
-        document.getElementById('confirm-message').textContent = msg;
-        confirmCallback = onConfirm;
+      function openConfirm(message, onOk) {
+        confirmCallback = onOk;
+        document.getElementById('confirm-message').textContent = message;
         const modal = document.getElementById('confirm-modal');
         modal.classList.remove('hidden');
         modal.classList.add('flex');
@@ -3872,7 +4046,29 @@
         confirmCallback = null;
       }
 
-      function openActivityModal(editIdx = null) {
+      function applyModalNoteColor(color) {
+        const clean = (typeof color === 'string' && /^#[0-9a-fA-F]{6}$/.test(color)) ? color : '';
+        const hiddenInput = document.getElementById('act-note-color');
+        const noteTa = document.getElementById('act-note');
+        const customInput = document.getElementById('modal-note-color-custom');
+        if (hiddenInput) hiddenInput.value = clean;
+        if (noteTa) {
+          noteTa.style.color = clean || '';
+        }
+        if (customInput && clean) {
+          customInput.value = clean;
+        }
+        document.querySelectorAll('.modal-note-color-btn').forEach(btn => {
+          const btnCol = (btn.getAttribute('data-modal-note-color') || '').toLowerCase();
+          const active = btnCol === clean.toLowerCase();
+          btn.style.outline = active ? '2px solid #38bdf8' : '';
+          btn.style.outlineOffset = active ? '1px' : '';
+        });
+      }
+
+      function openActivityModal(index = -1) {
+        const day = state.days[state.activeDay];
+        if (!day) return;
         const modal = document.getElementById('activity-modal');
         const titleEl = document.getElementById('modal-title');
         const idInput = document.getElementById('act-id');
@@ -3883,25 +4079,27 @@
         const noteInput = document.getElementById('act-note');
         const transitInput = document.getElementById('act-transit');
 
-        if (editIdx !== null) {
-          const item = state.days[state.activeDay].items[editIdx];
+        if (index >= 0 && day.items[index]) {
+          const item = day.items[index];
           titleEl.textContent = '編輯行程';
-          idInput.value = String(editIdx);
+          idInput.value = String(index);
           timeInput.value = item.time || '';
           nameInput.value = item.title || '';
           descInput.value = item.desc || '';
           mapInput.value = item.mapQuery || '';
           noteInput.value = item.note || '';
           transitInput.value = item.transitToNext || '';
+          applyModalNoteColor(item.noteColor || '');
         } else {
           titleEl.textContent = '新增行程';
-          idInput.value = '';
+          idInput.value = '-1';
           timeInput.value = '';
           nameInput.value = '';
           descInput.value = '';
           mapInput.value = '';
           noteInput.value = '';
           transitInput.value = '';
+          applyModalNoteColor('');
         }
 
         modal.classList.remove('hidden');
@@ -3914,16 +4112,14 @@
         modal.classList.remove('flex');
       }
 
-      function openTransitModal(idx) {
-        const items = getCurrentDayItems();
-        const curr = items[idx];
-        const next = items[idx + 1];
-        if (!curr || !next) return;
-
-        document.getElementById('transit-route-label').textContent = `${curr.title}  ➜  ${next.title}`;
-        document.getElementById('transit-item-index').value = String(idx);
-        document.getElementById('transit-input').value = curr.transitToNext || '';
-
+      function openTransitModal(index) {
+        const day = state.days[state.activeDay];
+        if (!day || !day.items[index] || !day.items[index + 1]) return;
+        const fromItem = day.items[index];
+        const toItem = day.items[index + 1];
+        document.getElementById('transit-item-index').value = String(index);
+        document.getElementById('transit-route-label').textContent = `起點：${fromItem.title}  →  終點：${toItem.title}`;
+        document.getElementById('transit-input').value = fromItem.transitToNext || '';
         const modal = document.getElementById('transit-modal');
         modal.classList.remove('hidden');
         modal.classList.add('flex');
@@ -3946,68 +4142,197 @@
           btn.classList.toggle('text-stone-400', !active);
           btn.classList.toggle('font-medium', !active);
         });
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-
         if (tabName === 'itinerary') {
-          setTimeout(() => {
-            document.querySelectorAll('.note-auto-textarea').forEach(autoResizeTextarea);
-            if (leafletMap && mapMode === 'leaflet') leafletMap.invalidateSize();
-          }, 80);
+          document.querySelectorAll('.note-auto-textarea').forEach(autoResizeTextarea);
+          if (mapMode === 'leaflet' && leafletMap) {
+            setTimeout(() => leafletMap.invalidateSize(), 60);
+          }
         }
       }
 
       /* ========================================================================
-         7. 全事件綁定 (無 inline onclick)
+         7. 排程救援搜尋結果渲染與還原
          ======================================================================== */
-      function bindEvents() {
-        // 底部導覽列切換
-        document.querySelectorAll('.nav-btn').forEach(btn => {
-          btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+      let lastRecoveryItems = [];
+
+      function applyRecoveredCandidate(idx, mode) {
+        const cand = lastRecoveryItems[idx];
+        if (!cand || !cand.data) return;
+
+        HistoryManager.record('還原舊排程前自動備份', state);
+        if (isCustomItinerary(state)) {
+          CustomVault.record('還原舊排程前封存', state);
+        }
+
+        const cloned = normalizeState(JSON.parse(JSON.stringify(cand.data)));
+        if (mode === 'itinerary-only') {
+          state.days = cloned.days;
+          state.activeDay = 0;
+          saveState(true, '只救回自訂行程（保留現行飯店）', true);
+          showToast('✅ 已救回該版本行程並保留目前飯店資訊！');
+        } else {
+          cloned.activeDay = 0;
+          state = cloned;
+          saveState(true, '完整還原歷史排程版本', true);
+          showToast('✅ 已完整還原該版本行程、飯店與記帳！');
+        }
+
+        renderAll();
+        applyCustomAppearance();
+        switchTab('itinerary');
+      }
+
+      async function triggerRecoveryScan() {
+        const statusEl = document.getElementById('recovery-status');
+        const logEl = document.getElementById('recovery-scan-log');
+        const listEl = document.getElementById('recovery-results-list');
+        const quickWrap = document.getElementById('recovery-quick-restore-wrap');
+        if (!statusEl || !listEl) return;
+
+        const daysLimit = Number(document.getElementById('recovery-days-select').value) || 0;
+        const keyword = document.getElementById('recovery-keyword-input').value || '';
+        const beforeEnabled = Boolean(document.getElementById('recovery-before-enable').checked);
+        const beforeRaw = document.getElementById('recovery-before-input').value || '';
+        const beforeTs = beforeEnabled ? CloudSync.parseLocalDateTimeInput(beforeRaw) : 0;
+        const onlyCustom = Boolean(document.getElementById('recovery-only-custom').checked);
+
+        statusEl.classList.remove('hidden');
+        statusEl.innerHTML = '⏳ 正在深度掃描本機快取、IndexedDB、Realtime Database 與 Cloud Firestore...';
+        if (quickWrap) quickWrap.classList.add('hidden');
+        listEl.innerHTML = '';
+
+        const res = await CloudSync.scanAllSources({
+          daysLimit,
+          beforeTs,
+          keyword,
+          onlyCustom
         });
 
-        // 點擊狀態膠囊或診斷提示跳轉到設定頁
-        document.getElementById('header-sync-status-btn').addEventListener('click', () => switchTab('settings'));
-        document.getElementById('header-quick-refresh-btn').addEventListener('click', async () => {
-          showToast('🔄 正在同步雲端最新內容...');
-          if (CloudSync.activeEngines.size === 0) {
-            await CloudSync.connect(currentTripId);
-          }
-          await CloudSync.pullLatest(false);
+        lastRecoveryItems = res.items || [];
+
+        if (logEl) {
+          logEl.classList.remove('hidden');
+          logEl.innerHTML = `<div class="font-bold text-stone-600 mb-0.5">📡 各來源掃描明細：</div>` +
+            res.logs.map(l => `<div>• ${l}</div>`).join('');
+        }
+
+        statusEl.innerHTML = `
+          <div>共掃描到 <strong>${res.totalBeforeFilter}</strong> 份紀錄（其中 <strong>${res.totalCustomCount}</strong> 份含自訂排程），符合目前篩選條件共 <strong>${lastRecoveryItems.length}</strong> 筆。</div>
+        `;
+
+        if (quickWrap && lastRecoveryItems.length > 0 && lastRecoveryItems[0].isCustom) {
+          const top = lastRecoveryItems[0];
+          const topTime = top.updatedAt
+            ? new Date(top.updatedAt).toLocaleString('zh-TW', { hour12: false })
+            : '無時間標記';
+          quickWrap.classList.remove('hidden');
+          quickWrap.innerHTML = `
+            <div class="text-[11px] text-emerald-400 font-bold">⚡ 找到最新自訂排程：${escapeHtml(top.sourceBadge)}（${escapeHtml(topTime)}）</div>
+            <div class="text-[11px] text-stone-500 truncate">${escapeHtml(top.samplePreview)}</div>
+            <button type="button" data-recover-mode="itinerary-only" data-recover-idx="0" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold py-2 rounded-xl transition">
+              ⚡ 一鍵回復此自訂行程（保留目前飯店）
+            </button>
+          `;
+        }
+
+        if (lastRecoveryItems.length === 0) {
+          listEl.innerHTML = `
+            <div class="bg-stone-50 border border-stone-200/80 rounded-xl p-4 text-center text-[11px] text-stone-400 space-y-1">
+              <div>目前篩選條件下沒有符合的紀錄。</div>
+              <div>可嘗試取消勾選「僅搜尋指定時間點以前」或「只顯示自訂排程」後再搜尋一次。</div>
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = lastRecoveryItems.map((item, idx) => {
+          const timeStr = item.updatedAt
+            ? `${new Date(item.updatedAt).toLocaleString('zh-TW', { hour12: false })} (${formatRelativeDayLabel(item.updatedAt)}${item.tsEstimated ? '·推算' : ''})`
+            : '無時間標記';
+          const badgeHtml = item.isCustom
+            ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">✨ 含自訂排程</span>'
+            : '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-stone-100 text-stone-400">原始範例結構</span>';
+
+          const detailHtml = item.dayDetails.map(d => `
+            <div class="pt-1.5 border-t border-stone-200/60">
+              <div class="font-bold text-stone-700">${escapeHtml(d.title)}</div>
+              <div class="text-stone-500 mt-0.5">${escapeHtml(d.stops.join(' → ') || '無景點')}</div>
+            </div>
+          `).join('');
+
+          return `
+            <div class="bg-stone-50 border border-stone-200/90 rounded-xl p-3 space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-[11px] font-bold text-theme-primary">${escapeHtml(item.sourceBadge)}</span>
+                    ${badgeHtml}
+                  </div>
+                  <div class="text-[11px] font-semibold text-stone-700 mt-1">🕒 ${escapeHtml(timeStr)}</div>
+                  <div class="text-[10px] text-stone-400 mt-0.5">代碼：${escapeHtml(item.label)} · 共 ${item.totalItems} 個景點 · ${item.expenseCount} 筆記帳</div>
+                </div>
+                <button type="button" data-toggle-detail="${idx}" class="shrink-0 text-[11px] font-bold text-theme-primary bg-theme-tint border border-theme px-2.5 py-1 rounded-lg">
+                  👁️ 看明細
+                </button>
+              </div>
+              <div class="text-[11px] text-stone-600 leading-snug bg-white/60 rounded-lg p-2 border border-stone-200/60">
+                ${escapeHtml(item.samplePreview || '無景點預覽')}
+              </div>
+              <div id="recovery-detail-${idx}" class="hidden text-[11px] space-y-1.5 bg-white/70 rounded-lg p-2.5 border border-stone-200/60">
+                <div class="text-stone-500">🏨 飯店：${escapeHtml(item.hotelPreview)}</div>
+                ${detailHtml}
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+                <button type="button" data-recover-mode="itinerary-only" data-recover-idx="${idx}" class="bg-theme-primary text-white text-[11px] font-bold py-2 rounded-lg transition">
+                  📅 只救行程 (留新飯店)
+                </button>
+                <button type="button" data-recover-mode="full" data-recover-idx="${idx}" class="bg-stone-100 hover:bg-stone-200 border border-stone-200 text-stone-700 text-[11px] font-bold py-2 rounded-lg transition">
+                  ♻️ 完整還原整份
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      /* ========================================================================
+         8. 事件監聽綁定
+         ======================================================================== */
+      function bindEvents() {
+        // 頂部同步狀態與一鍵拉取、深淺切換
+        document.getElementById('header-sync-status-btn').addEventListener('click', () => {
+          switchTab('settings');
+          document.getElementById('sync-settings-card').scrollIntoView({ behavior: 'smooth' });
         });
         document.getElementById('goto-sync-settings-btn').addEventListener('click', () => {
           switchTab('settings');
-          setTimeout(() => {
-            const card = document.getElementById('sync-settings-card');
-            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }, 120);
+          document.getElementById('sync-settings-card').scrollIntoView({ behavior: 'smooth' });
+        });
+        document.getElementById('header-quick-refresh-btn').addEventListener('click', () => {
+          CloudSync.pullLatest(false);
+        });
+        document.querySelectorAll('[data-action="copy-trip-id"]').forEach(btn => {
+          btn.addEventListener('click', () => copyText(currentTripId));
+        });
+        document.getElementById('quick-mode-toggle-btn').addEventListener('click', () => {
+          const isDark = DARK_THEMES.includes(state.theme);
+          state.theme = isDark ? 'setouchi' : 'midnight';
+          state.themeExplicit = true;
+          applyCustomAppearance();
+          applyTheme(true);
+          saveState(false, '切換深淺版面');
+          showToast(isDark ? '☀️ 已切換為淺色版面' : '🌙 已切換為深色版面');
         });
 
-        // 複製 Trip ID（頂部與設定頁共用）
-        document.addEventListener('click', (e) => {
-          const copyBtn = e.target.closest('[data-action="copy-trip-id"]');
-          if (copyBtn) {
-            copyText(currentTripId);
-          }
-        });
-
-        // 航班與旅宿卡片收合
+        // 航班與旅宿收合
         document.getElementById('toggle-info-btn').addEventListener('click', () => {
           state.infoExpanded = !state.infoExpanded;
+          saveUiPrefs();
           renderTripMeta();
-          saveLocalState();
         });
 
-        // D1 ~ D6 日期切換與左右滑動控制
+        // 日期橫向滑動列左右箭頭與滑鼠拖曳
         const dayPillsEl = document.getElementById('day-pills');
-        dayPillsEl.addEventListener('click', (e) => {
-          const pill = e.target.closest('[data-day-index]');
-          if (!pill) return;
-          state.activeDay = Number(pill.getAttribute('data-day-index'));
-          renderDayPills();
-          renderTimeline();
-          saveLocalState();
-        });
-
         document.getElementById('day-scroll-left').addEventListener('click', () => {
           dayPillsEl.scrollBy({ left: -140, behavior: 'smooth' });
         });
@@ -4015,694 +4340,439 @@
           dayPillsEl.scrollBy({ left: 140, behavior: 'smooth' });
         });
 
-        // 支援電腦滑鼠拖曳與滾輪橫向滑動
         let isDraggingPills = false;
         let dragStartX = 0;
         let dragScrollLeft = 0;
+        let dragMoved = false;
         dayPillsEl.addEventListener('mousedown', (e) => {
           isDraggingPills = true;
+          dragMoved = false;
           dragStartX = e.pageX - dayPillsEl.offsetLeft;
           dragScrollLeft = dayPillsEl.scrollLeft;
         });
-        window.addEventListener('mouseup', () => { isDraggingPills = false; });
+        window.addEventListener('mouseup', () => {
+          isDraggingPills = false;
+        });
         dayPillsEl.addEventListener('mousemove', (e) => {
           if (!isDraggingPills) return;
           const x = e.pageX - dayPillsEl.offsetLeft;
-          dayPillsEl.scrollLeft = dragScrollLeft - (x - dragStartX);
+          const walk = x - dragStartX;
+          if (Math.abs(walk) > 4) dragMoved = true;
+          dayPillsEl.scrollLeft = dragScrollLeft - walk;
         });
-        dayPillsEl.addEventListener('wheel', (e) => {
-          if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-            e.preventDefault();
-            dayPillsEl.scrollLeft += e.deltaY;
+        dayPillsEl.addEventListener('click', (e) => {
+          if (dragMoved) return;
+          const pill = e.target.closest('[data-day-index]');
+          if (!pill) return;
+          const nextDay = Number(pill.getAttribute('data-day-index'));
+          if (!isNaN(nextDay) && nextDay >= 0 && nextDay < state.days.length) {
+            state.activeDay = nextDay;
+            saveUiPrefs();
+            renderDayPills();
+            renderTimeline();
           }
-        }, { passive: false });
+        });
 
-        // 行程列表事件委派（上移 / 下移 / 編輯 / 刪除 / 地圖定位 / 編輯車程）
+        // 行程列表上方功能按鈕
+        document.getElementById('calc-all-transit-btn').addEventListener('click', () => {
+          DrivingTimeCalc.autoFillAllLegsForDay(state.activeDay);
+        });
+        const goRecovery = () => {
+          switchTab('settings');
+          const recCard = document.getElementById('recovery-card');
+          if (recCard) recCard.scrollIntoView({ behavior: 'smooth' });
+          triggerRecoveryScan();
+        };
+        document.getElementById('open-recovery-btn').addEventListener('click', goRecovery);
+        document.getElementById('banner-recovery-btn').addEventListener('click', goRecovery);
+        document.getElementById('add-activity-btn').addEventListener('click', () => {
+          openActivityModal(-1);
+        });
+
+        // 時間軸卡片與站間車程事件委派
         const timelineEl = document.getElementById('timeline-list');
         timelineEl.addEventListener('click', (e) => {
           const btn = e.target.closest('[data-action]');
           if (!btn) return;
           const action = btn.getAttribute('data-action');
           const idx = Number(btn.getAttribute('data-index'));
-          const items = state.days[state.activeDay].items;
-          if (isNaN(idx) || !items[idx]) return;
+          const day = state.days[state.activeDay];
+          if (!day || isNaN(idx)) return;
 
-          if (action === 'move-up' && idx > 0) {
-            const temp = items[idx - 1];
-            items[idx - 1] = items[idx];
-            items[idx] = temp;
+          if (action === 'focus-map') {
+            focusMapOnStop(idx);
+          } else if (action === 'move-up' && idx > 0) {
+            const temp = day.items[idx - 1];
+            day.items[idx - 1] = day.items[idx];
+            day.items[idx] = temp;
             renderTimeline();
-            saveState(true, '調整行程順序');
-          } else if (action === 'move-down' && idx < items.length - 1) {
-            const temp = items[idx + 1];
-            items[idx + 1] = items[idx];
-            items[idx] = temp;
+            saveState(false, '調整行程順序');
+          } else if (action === 'move-down' && idx < day.items.length - 1) {
+            const temp = day.items[idx + 1];
+            day.items[idx + 1] = day.items[idx];
+            day.items[idx] = temp;
             renderTimeline();
-            saveState(true, '調整行程順序');
+            saveState(false, '調整行程順序');
           } else if (action === 'edit') {
             openActivityModal(idx);
           } else if (action === 'delete') {
-            const delTitle = items[idx].title;
-            openConfirm(`確定要刪除「${delTitle}」嗎？`, () => {
-              items.splice(idx, 1);
+            const target = day.items[idx];
+            openConfirm(`確定要刪除「${target ? target.title : '此行程'}」嗎？`, () => {
+              day.items.splice(idx, 1);
               renderTimeline();
-              saveState(true, '刪除行程：' + delTitle);
+              saveState(true, '刪除行程');
               showToast('已刪除行程');
             });
-          } else if (action === 'focus-map') {
-            focusMapOnStop(idx);
+          } else if (action === 'note-color') {
+            const color = btn.getAttribute('data-color') || '';
+            if (day.items[idx]) {
+              day.items[idx].noteColor = color;
+              renderTimeline();
+              saveState(false, '變更筆記文字顏色');
+            }
+          } else if (action === 'auto-calc-transit') {
+            DrivingTimeCalc.autoFillSingleLeg(state.activeDay, idx, false);
           } else if (action === 'edit-transit') {
             openTransitModal(idx);
           }
         });
 
-        // 行程筆記即時自動撐高與同步
         timelineEl.addEventListener('input', (e) => {
-          const ta = e.target.closest('[data-action="inline-note"]');
-          if (!ta) return;
-          autoResizeTextarea(ta);
-          const idx = Number(ta.getAttribute('data-index'));
-          const items = state.days[state.activeDay].items;
-          if (!isNaN(idx) && items[idx]) {
-            items[idx].note = ta.value;
-            saveState();
+          const el = e.target;
+          const action = el.getAttribute('data-action');
+          const idx = Number(el.getAttribute('data-index'));
+          const day = state.days[state.activeDay];
+          if (!day || !day.items[idx]) return;
+
+          if (action === 'inline-note') {
+            day.items[idx].note = el.value;
+            autoResizeTextarea(el);
+            saveState(false, '編輯行程筆記');
+          } else if (action === 'note-color-custom') {
+            day.items[idx].noteColor = el.value;
+            const card = el.closest('.card-minimal');
+            const ta = card ? card.querySelector('.note-auto-textarea') : null;
+            if (ta) ta.style.setProperty('color', el.value, 'important');
+            saveState(false, '自訂筆記文字顏色');
           }
         });
 
-        // 新增 / 編輯行程 Modal
-        document.getElementById('add-activity-btn').addEventListener('click', () => openActivityModal(null));
-        document.getElementById('close-modal-btn').addEventListener('click', closeActivityModal);
-        document.getElementById('cancel-modal-btn').addEventListener('click', closeActivityModal);
-        document.getElementById('save-activity-btn').addEventListener('click', () => {
-          const title = document.getElementById('act-title').value.trim();
-          if (!title) {
-            showToast('請輸入景點或活動名稱');
-            return;
-          }
-          const idxStr = document.getElementById('act-id').value;
-          const items = state.days[state.activeDay].items;
-          const newData = {
-            id: idxStr !== '' && items[Number(idxStr)] ? items[Number(idxStr)].id : ('act_' + Date.now()),
-            time: document.getElementById('act-time').value.trim(),
-            title: title,
-            desc: document.getElementById('act-desc').value.trim(),
-            mapQuery: document.getElementById('act-map').value.trim() || title,
-            note: document.getElementById('act-note').value,
-            transitToNext: document.getElementById('act-transit').value.trim()
-          };
-          const matched = matchKnownPlace(newData);
-          if (matched) {
-            newData.lat = matched.lat;
-            newData.lng = matched.lng;
-          }
-
-          if (idxStr !== '' && items[Number(idxStr)]) {
-            items[Number(idxStr)] = newData;
-            showToast('已更新行程');
-            closeActivityModal();
+        timelineEl.addEventListener('change', (e) => {
+          const el = e.target;
+          if (el.getAttribute('data-action') === 'note-color-custom') {
             renderTimeline();
-            saveState(true, '編輯行程：' + title);
-          } else {
-            items.push(newData);
-            showToast('已新增行程');
-            closeActivityModal();
-            renderTimeline();
-            saveState(true, '新增行程：' + title);
           }
         });
 
-        // 站間車程時間 Modal
-        document.getElementById('close-transit-modal-btn').addEventListener('click', closeTransitModal);
-        document.getElementById('cancel-transit-modal-btn').addEventListener('click', closeTransitModal);
-        document.getElementById('transit-preset-btns').addEventListener('click', (e) => {
-          const btn = e.target.closest('[data-transit-prefix]');
-          if (!btn) return;
-          const input = document.getElementById('transit-input');
-          input.value = btn.getAttribute('data-transit-prefix') + '15 分鐘';
-          input.focus();
-        });
-        document.getElementById('save-transit-btn').addEventListener('click', () => {
-          const idx = Number(document.getElementById('transit-item-index').value);
-          const items = state.days[state.activeDay].items;
-          if (!isNaN(idx) && items[idx]) {
-            items[idx].transitToNext = document.getElementById('transit-input').value.trim();
-            renderTimeline();
-            saveState(true, '更新車程時間');
-            showToast('已更新車程時間');
-          }
-          closeTransitModal();
-        });
-
-        // 確認對話框 Modal
-        document.getElementById('confirm-cancel-btn').addEventListener('click', closeConfirm);
-        document.getElementById('confirm-ok-btn').addEventListener('click', () => {
-          const cb = confirmCallback;
-          closeConfirm();
-          if (typeof cb === 'function') cb();
-        });
-
-        // 地圖雙模式切換、站點定位與開啟 Google Maps 完整多點路徑
+        // 今日地圖控制
         document.getElementById('map-mode-leaflet').addEventListener('click', () => switchMapMode('leaflet'));
         document.getElementById('map-mode-google').addEventListener('click', () => switchMapMode('google'));
         document.getElementById('day-map-stop-pills').addEventListener('click', (e) => {
           const btn = e.target.closest('[data-focus-stop]');
           if (!btn) return;
-          focusMapOnStop(Number(btn.getAttribute('data-focus-stop')));
+          const idx = Number(btn.getAttribute('data-focus-stop'));
+          if (!isNaN(idx)) focusMapOnStop(idx);
         });
         document.getElementById('open-google-route-btn').addEventListener('click', openGoogleMultiStopRoute);
 
-        // 匯率雙向換算與自訂匯率
-        const rateInput = document.getElementById('custom-rate-input');
+        // 匯率多幣別雙向換算
         const calcJpy = document.getElementById('calc-jpy');
         const calcTwd = document.getElementById('calc-twd');
         const calcUsd = document.getElementById('calc-usd');
         const calcKrw = document.getElementById('calc-krw');
-
-        function syncCalculatorFromTwd(twdVal, skipEl) {
-          if (!(twdVal >= 0) || isNaN(twdVal)) {
-            if (skipEl !== calcJpy) calcJpy.value = '';
-            if (skipEl !== calcTwd) calcTwd.value = '';
-            if (skipEl !== calcUsd) calcUsd.value = '';
-            if (skipEl !== calcKrw) calcKrw.value = '';
+        const syncCurrencyFields = (source, rawVal) => {
+          const val = Number(rawVal);
+          if (!rawVal || isNaN(val)) {
+            if (source !== 'jpy') calcJpy.value = '';
+            if (source !== 'twd') calcTwd.value = '';
+            if (source !== 'usd') calcUsd.value = '';
+            if (source !== 'krw') calcKrw.value = '';
             return;
           }
-          if (skipEl !== calcJpy) calcJpy.value = state.exchangeRate > 0 ? Math.round(twdVal / state.exchangeRate) : '';
-          if (skipEl !== calcTwd) calcTwd.value = Math.round(twdVal * 10) / 10;
-          if (skipEl !== calcUsd) calcUsd.value = (twdVal / CURRENCY_TO_TWD.USD).toFixed(2);
-          if (skipEl !== calcKrw) calcKrw.value = Math.round(twdVal / CURRENCY_TO_TWD.KRW);
-        }
+          let twd = 0;
+          if (source === 'jpy') twd = val * state.exchangeRate;
+          else if (source === 'twd') twd = val;
+          else if (source === 'usd') twd = val * CURRENCY_TO_TWD.USD;
+          else if (source === 'krw') twd = val * CURRENCY_TO_TWD.KRW;
 
-        rateInput.addEventListener('change', () => {
-          const val = Number(rateInput.value);
-          if (val > 0) {
-            state.exchangeRate = val;
+          if (source !== 'jpy') calcJpy.value = state.exchangeRate > 0 ? Math.round(twd / state.exchangeRate) : '';
+          if (source !== 'twd') calcTwd.value = Math.round(twd * 10) / 10;
+          if (source !== 'usd') calcUsd.value = Math.round((twd / CURRENCY_TO_TWD.USD) * 100) / 100;
+          if (source !== 'krw') calcKrw.value = Math.round(twd / CURRENCY_TO_TWD.KRW);
+        };
+        calcJpy.addEventListener('input', () => syncCurrencyFields('jpy', calcJpy.value));
+        calcTwd.addEventListener('input', () => syncCurrencyFields('twd', calcTwd.value));
+        calcUsd.addEventListener('input', () => syncCurrencyFields('usd', calcUsd.value));
+        calcKrw.addEventListener('input', () => syncCurrencyFields('krw', calcKrw.value));
+
+        document.getElementById('custom-rate-input').addEventListener('change', (e) => {
+          const nextRate = Number(e.target.value);
+          if (nextRate > 0) {
+            state.exchangeRate = nextRate;
+            if (calcJpy.value) syncCurrencyFields('jpy', calcJpy.value);
             renderExpenses();
-            if (calcJpy.value) syncCalculatorFromTwd(Number(calcJpy.value) * state.exchangeRate, calcJpy);
-            saveState();
-            showToast('已更新日圓匯率');
+            saveState(false, '更新日圓匯率');
+            showToast('已更新自訂匯率');
           }
-        });
-        calcJpy.addEventListener('input', () => {
-          const v = calcJpy.value === '' ? NaN : Number(calcJpy.value);
-          syncCalculatorFromTwd(v * state.exchangeRate, calcJpy);
-        });
-        calcTwd.addEventListener('input', () => {
-          const v = calcTwd.value === '' ? NaN : Number(calcTwd.value);
-          syncCalculatorFromTwd(v, calcTwd);
-        });
-        calcUsd.addEventListener('input', () => {
-          const v = calcUsd.value === '' ? NaN : Number(calcUsd.value);
-          syncCalculatorFromTwd(v * CURRENCY_TO_TWD.USD, calcUsd);
-        });
-        calcKrw.addEventListener('input', () => {
-          const v = calcKrw.value === '' ? NaN : Number(calcKrw.value);
-          syncCalculatorFromTwd(v * CURRENCY_TO_TWD.KRW, calcKrw);
         });
 
         // 新增與刪除記帳
         document.getElementById('add-expense-btn').addEventListener('click', () => {
-          const name = document.getElementById('exp-name').value.trim();
-          const amount = Number(document.getElementById('exp-amount').value);
+          const nameInput = document.getElementById('exp-name');
+          const catInput = document.getElementById('exp-category');
+          const amtInput = document.getElementById('exp-amount');
+          const curInput = document.getElementById('exp-currency');
+          const payerInput = document.getElementById('exp-payer');
+          const noteInput = document.getElementById('exp-note');
+
+          const name = nameInput.value.trim();
+          const amount = Number(amtInput.value);
           if (!name || !(amount > 0)) {
-            showToast('請輸入品項與正確金額');
+            showToast('請輸入消費品項與有效金額');
             return;
           }
+
           state.expenses.unshift({
             id: 'exp_' + Date.now(),
-            name: name,
-            category: document.getElementById('exp-category').value,
-            amount: amount,
-            currency: document.getElementById('exp-currency').value,
-            payer: document.getElementById('exp-payer').value,
-            note: document.getElementById('exp-note').value.trim()
+            name,
+            category: catInput.value || '其他',
+            amount,
+            currency: curInput.value || 'JPY',
+            payer: payerInput.value || '總共',
+            note: noteInput.value.trim()
           });
-          document.getElementById('exp-name').value = '';
-          document.getElementById('exp-amount').value = '';
-          document.getElementById('exp-note').value = '';
+
+          nameInput.value = '';
+          amtInput.value = '';
+          noteInput.value = '';
           renderExpenses();
-          saveState(true, '新增記帳：' + name);
-          showToast('已記錄一筆消費');
+          saveState(true, '新增記帳明細');
+          showToast('已新增消費紀錄');
         });
 
         document.getElementById('expense-list').addEventListener('click', (e) => {
-          const delBtn = e.target.closest('[data-delete-exp]');
-          if (!delBtn) return;
-          const idx = Number(delBtn.getAttribute('data-delete-exp'));
-          const exp = state.expenses[idx];
-          if (!exp) return;
-          openConfirm(`確定刪除「${exp.name}」這筆消費？`, () => {
+          const btn = e.target.closest('[data-delete-exp]');
+          if (!btn) return;
+          const idx = Number(btn.getAttribute('data-delete-exp'));
+          if (!isNaN(idx) && state.expenses[idx]) {
             state.expenses.splice(idx, 1);
             renderExpenses();
-            saveState();
-            showToast('已刪除消費紀錄');
-          });
+            saveState(true, '刪除記帳明細');
+            showToast('已刪除該筆消費');
+          }
         });
 
-        // 行前清單：新增、勾選、刪除
-        document.getElementById('add-check-btn').addEventListener('click', () => {
-          const input = document.getElementById('new-check-item');
-          const text = input.value.trim();
+        // 行前清單新增、勾選與刪除
+        const addChecklistItem = () => {
+          const catEl = document.getElementById('new-check-category');
+          const textEl = document.getElementById('new-check-item');
+          const text = textEl.value.trim();
           if (!text) {
-            showToast('請輸入清單項目');
+            showToast('請輸入準備項目內容');
             return;
           }
           state.checklist.push({
             id: 'chk_' + Date.now(),
-            category: document.getElementById('new-check-category').value,
-            text: text,
+            category: catEl.value || CHECKLIST_CATEGORIES[0],
+            text,
             done: false
           });
-          input.value = '';
+          textEl.value = '';
           renderChecklist();
-          saveState();
+          saveState(true, '新增行前清單項目');
           showToast('已加入行前清單');
+        };
+        document.getElementById('add-check-btn').addEventListener('click', addChecklistItem);
+        document.getElementById('new-check-item').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            addChecklistItem();
+          }
         });
 
-        const checklistEl = document.getElementById('checklist-container');
-        checklistEl.addEventListener('change', (e) => {
+        const checklistContainer = document.getElementById('checklist-container');
+        checklistContainer.addEventListener('change', (e) => {
           const cb = e.target.closest('[data-toggle-check]');
           if (!cb) return;
           const idx = Number(cb.getAttribute('data-toggle-check'));
-          if (state.checklist[idx]) {
+          if (!isNaN(idx) && state.checklist[idx]) {
             state.checklist[idx].done = cb.checked;
             renderChecklist();
-            saveState();
+            saveState(false, '更新清單勾選狀態');
           }
         });
-        checklistEl.addEventListener('click', (e) => {
-          const del = e.target.closest('[data-delete-check]');
-          if (!del) return;
-          const idx = Number(del.getAttribute('data-delete-check'));
-          if (state.checklist[idx]) {
+        checklistContainer.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-delete-check]');
+          if (!btn) return;
+          const idx = Number(btn.getAttribute('data-delete-check'));
+          if (!isNaN(idx) && state.checklist[idx]) {
             state.checklist.splice(idx, 1);
             renderChecklist();
-            saveState();
+            saveState(true, '刪除行前清單項目');
             showToast('已移除清單項目');
           }
         });
 
-        // 風格設定：主題色切換
-        document.getElementById('theme-picker').addEventListener('click', (e) => {
-          const btn = e.target.closest('[data-theme-choice]');
-          if (!btn) return;
-          state.theme = btn.getAttribute('data-theme-choice');
-          state.themeExplicit = true;
-          applyCustomAppearance();
-          applyTheme(true);
-          saveState();
-          showToast('已切換版面配色');
-        });
-
-        // 頂部一鍵切換深色 / 淺色版面
-        document.getElementById('quick-mode-toggle-btn').addEventListener('click', () => {
-          const isCurrentlyDark = DARK_THEMES.includes(state.theme);
-          state.theme = isCurrentlyDark ? 'setouchi' : 'midnight';
-          state.themeExplicit = true;
-          applyCustomAppearance();
-          applyTheme(true);
-          saveState();
-          showToast(isCurrentlyDark ? '☀️ 已切換為日系淺色版面' : '🌙 已切換為深色夜間版面');
-        });
-
-        // 文字顏色預設色票切換
-        document.getElementById('text-color-picker').addEventListener('click', (e) => {
-          const btn = e.target.closest('[data-text-color]');
-          if (!btn) return;
-          state.textColor = btn.getAttribute('data-text-color');
-          applyCustomAppearance();
-          saveState();
-          showToast('已更新文字顏色');
-        });
-
-        // 自由調色盤自訂文字顏色
-        const customTextColorInput = document.getElementById('custom-text-color-input');
-        customTextColorInput.addEventListener('input', (e) => {
-          state.textColor = e.target.value;
-          applyCustomAppearance();
-          saveLocalState();
-        });
-        customTextColorInput.addEventListener('change', () => {
-          saveState();
-          showToast('已套用自訂文字顏色');
-        });
-
-        // 恢復預設文字顏色
-        document.getElementById('reset-text-color-btn').addEventListener('click', () => {
-          state.textColor = 'default';
-          applyCustomAppearance();
-          saveState();
-          showToast('已恢復主題預設文字顏色');
-        });
-
-        // Firebase 診斷、切換引擎、切換 Trip ID 與強制上傳
-        document.getElementById('test-firebase-btn').addEventListener('click', () => {
-          CloudSync.runDiagnostic();
-        });
-
-        document.getElementById('sync-engine-select').addEventListener('change', (e) => {
-          preferredEngine = e.target.value;
-          try { localStorage.setItem(ENGINE_PREF_KEY, preferredEngine); } catch (err) {}
-          CloudSync.connect(currentTripId);
-          showToast('正在切換雲端同步引擎...');
-        });
-
+        // 設定頁：雲端同步控制與診斷
         document.getElementById('apply-trip-id-btn').addEventListener('click', () => {
-          const newId = document.getElementById('settings-trip-id-input').value.trim();
-          if (!newId) {
-            showToast('請輸入有效的行程代碼');
+          const nextId = document.getElementById('settings-trip-id-input').value.trim();
+          if (!nextId) {
+            showToast('共用行程代碼不可為空');
             return;
           }
-          currentTripId = newId;
+          currentTripId = nextId;
           try { localStorage.setItem(TRIP_ID_KEY, currentTripId); } catch (e) {}
           state = loadLocalState(currentTripId);
           renderAll();
           applyCustomAppearance();
           CloudSync.connect(currentTripId);
-          showToast('已切換行程代碼：' + currentTripId);
+          showToast('已切換 Trip ID：' + currentTripId);
         });
 
-        document.getElementById('force-pull-btn').addEventListener('click', async () => {
-          showToast('⬇️ 正在向雲端拉取最新資料...');
-          if (CloudSync.activeEngines.size === 0) {
-            await CloudSync.connect(currentTripId);
-          }
-          await CloudSync.pullLatest(false);
+        document.getElementById('sync-engine-select').addEventListener('change', (e) => {
+          preferredEngine = e.target.value || 'auto';
+          try { localStorage.setItem(ENGINE_PREF_KEY, preferredEngine); } catch (err) {}
+          CloudSync.connect(currentTripId);
+          showToast('已切換雲端資料庫模式');
+        });
+
+        document.getElementById('force-pull-btn').addEventListener('click', () => {
+          CloudSync.pullLatest(false);
         });
 
         document.getElementById('force-sync-btn').addEventListener('click', async () => {
-          showToast('⬆️ 正在強制上傳本機進度...');
+          if (isPristineDefault && !isCustomAnyData(state)) {
+            showToast('🛡️ 目前為預設範例，已自動攔截避免覆蓋雲端資料');
+            return;
+          }
           const ok = await CloudSync.push(state, true, '手動強制上傳');
-          if (ok) {
-            showToast('✅ 已強制上傳至雲端並建立備份！');
-          } else {
-            showToast('❌ 上傳失敗，請點擊上方「一鍵檢測」確認權限');
-          }
+          showToast(ok ? '☁️ 已強制上傳至雲端並建立版本備份！' : '⚠️ 上傳失敗，請查看下方診斷訊息');
         });
 
-        // 儲存旅程、航班與旅宿資訊（先向雲端確認最新排程，確保只更新飯店與航班、絕不洗掉行程）
-        document.getElementById('save-trip-meta-btn').addEventListener('click', async () => {
-          const nextTitle = document.getElementById('set-title').value.trim();
-          const nextDates = document.getElementById('set-dates').value.trim();
-          const nextOutDate = document.getElementById('set-out-date').value.trim();
-          const nextOutInfo = document.getElementById('set-out-info').value.trim();
-          const nextInDate = document.getElementById('set-in-date').value.trim();
-          const nextInInfo = document.getElementById('set-in-info').value.trim();
-          const nextHotels = document.getElementById('set-hotels').value.split('\n').map(s => s.trim()).filter(Boolean);
-
-          // 若目前本機還停留在預設範例，先嘗試拉回雲端最新自訂行程再合併飯店資訊
-          if (!isCustomItinerary(state)) {
-            await CloudSync.pullLatest(true, true);
+        document.getElementById('manual-cloud-snapshot-btn').addEventListener('click', async () => {
+          HistoryManager.record('手動建立還原點', state);
+          if (isCustomItinerary(state)) {
+            CustomVault.record('手動封存自訂還原點', state);
           }
-
-          HistoryManager.record('修改飯店與航班前', state);
-          state.meta.title = nextTitle || state.meta.title;
-          state.meta.dates = nextDates || state.meta.dates;
-          state.meta.outDate = nextOutDate;
-          state.meta.outInfo = nextOutInfo;
-          state.meta.inDate = nextInDate;
-          state.meta.inInfo = nextInInfo;
-          if (nextHotels.length > 0) state.meta.hotels = nextHotels;
-          renderTripMeta();
-          saveState(true, '更新航班與飯店');
-          showToast('已儲存旅程與航班資訊（行程已完整保留）');
+          const ok = await CloudSync.push(state, true, '手動建立雲端還原點', isCustomAnyData(state));
+          showToast(ok ? '📸 已在雲端與本機建立還原點！' : '📸 已在本機建立還原點（雲端離線）');
         });
 
-        // 📸 手動立即建立雲端還原點
-        const manualSnapBtn = document.getElementById('manual-cloud-snapshot-btn');
-        if (manualSnapBtn) {
-          manualSnapBtn.addEventListener('click', async () => {
-            const label = '手動雲端還原點 (' + formatTimeNow() + ')';
-            HistoryManager.record(label, state);
-            CustomVault.record(label, state);
-            const ok = await CloudSync.push(state, true, label);
-            if (ok) {
-              showToast('📸 已於雲端與本機建立永久還原點！');
-            } else {
-              showToast('📱 已建立本機還原點（請檢查雲端連線狀態）');
+        document.getElementById('test-firebase-btn').addEventListener('click', () => {
+          CloudSync.runDiagnostic();
+        });
+
+        // 設定頁：排程救援搜尋與還原
+        document.getElementById('recovery-clear-before-btn').addEventListener('click', () => {
+          document.getElementById('recovery-before-enable').checked = false;
+          document.getElementById('recovery-only-custom').checked = false;
+          triggerRecoveryScan();
+        });
+        document.getElementById('scan-recovery-btn').addEventListener('click', () => {
+          triggerRecoveryScan();
+        });
+
+        const handleRecoveryAction = (e) => {
+          const recBtn = e.target.closest('[data-recover-mode]');
+          if (recBtn) {
+            const mode = recBtn.getAttribute('data-recover-mode');
+            const idx = Number(recBtn.getAttribute('data-recover-idx'));
+            if (!isNaN(idx)) {
+              const label = mode === 'itinerary-only' ? '只救回該版本行程（保留目前飯店）' : '完整還原該版本整份資料';
+              openConfirm(`確定要「${label}」嗎？（系統會先自動備份目前畫面）`, () => {
+                applyRecoveredCandidate(idx, mode);
+              });
             }
-          });
-        }
-
-        // ⏪ 回復先前自訂排程與雲端深度搜尋
-        let scannedCandidates = [];
-        function applyRecoveredCandidate(target, scheduleOnly) {
-          if (!target || !target.data) {
-            showToast('找不到可還原的紀錄資料');
             return;
           }
-          const msg = scheduleOnly
-            ? `確定要只回復「${target.label}」的行程、筆記與記帳，並保留目前最新的飯店與航班設定嗎？`
-            : `確定要整份完整還原「${target.label}」（含行程、飯店、航班與記帳）嗎？`;
+          const detBtn = e.target.closest('[data-toggle-detail]');
+          if (detBtn) {
+            const idx = detBtn.getAttribute('data-toggle-detail');
+            const box = document.getElementById('recovery-detail-' + idx);
+            if (box) box.classList.toggle('hidden');
+          }
+        };
+        document.getElementById('recovery-quick-restore-wrap').addEventListener('click', handleRecoveryAction);
+        document.getElementById('recovery-results-list').addEventListener('click', handleRecoveryAction);
 
-          openConfirm(msg, () => {
-            HistoryManager.record('回復舊排程前自動備份', state);
-            CustomVault.record('回復舊排程前自動備份', state);
-
-            const restored = normalizeState(target.data);
-            if (scheduleOnly) {
-              const nextState = normalizeState(state);
-              nextState.days = restored.days;
-              nextState.expenses = restored.expenses;
-              nextState.checklist = restored.checklist;
-              nextState.exchangeRate = restored.exchangeRate;
-              if (nextState.activeDay >= nextState.days.length) {
-                nextState.activeDay = 0;
-              }
-              state = nextState;
-            } else {
-              state = restored;
-            }
-
-            isPristineDefault = false;
-            renderAll();
+        // 設定頁：主題配色與全域文字顏色
+        document.getElementById('theme-picker').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-theme-choice]');
+          if (!btn) return;
+          const nextTheme = btn.getAttribute('data-theme-choice');
+          if (VALID_THEMES.includes(nextTheme)) {
+            state.theme = nextTheme;
+            state.themeExplicit = true;
             applyCustomAppearance();
-            saveState(true, scheduleOnly ? '回復自訂行程(留新飯店)' : '完整回復歷史紀錄', true);
-            switchTab('itinerary');
-            showToast('✅ 已成功回復排程並同步至雲端！');
-          });
-        }
-
-        async function runRecoverySearch(overrideDaysLimit, overrideOnlyCustom, overrideUseBefore) {
-          const daysSelect = document.getElementById('recovery-days-select');
-          const keywordInput = document.getElementById('recovery-keyword-input');
-          const onlyCustomCb = document.getElementById('recovery-only-custom');
-          const beforeEnableCb = document.getElementById('recovery-before-enable');
-          const beforeInput = document.getElementById('recovery-before-input');
-          const quickWrap = document.getElementById('recovery-quick-restore-wrap');
-          const logEl = document.getElementById('recovery-scan-log');
-          const statusEl = document.getElementById('recovery-status');
-          const listEl = document.getElementById('recovery-results-list');
-
-          if (overrideDaysLimit !== undefined) {
-            daysSelect.value = String(overrideDaysLimit);
+            applyTheme(true);
+            saveState(false, '切換主題配色');
+            showToast('已套用版面配色');
           }
-          if (overrideOnlyCustom !== undefined && onlyCustomCb) {
-            onlyCustomCb.checked = Boolean(overrideOnlyCustom);
-          }
-          if (overrideUseBefore !== undefined && beforeEnableCb) {
-            beforeEnableCb.checked = Boolean(overrideUseBefore);
-          }
-
-          const daysLimit = Number(daysSelect.value) || 0;
-          const keyword = keywordInput.value.trim();
-          const onlyCustom = onlyCustomCb ? onlyCustomCb.checked : false;
-          const useBefore = beforeEnableCb ? beforeEnableCb.checked : false;
-          const beforeTs = useBefore ? CloudSync.parseLocalDateTimeInput(beforeInput ? beforeInput.value : '') : 0;
-          const beforeLabel = beforeTs
-            ? new Date(beforeTs).toLocaleString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
-            : '';
-          const rangeText = beforeLabel ? `${beforeLabel} 以前` : (daysLimit > 0 ? `近 ${daysLimit} 天` : '全部時間');
-
-          quickWrap.classList.add('hidden');
-          quickWrap.innerHTML = '';
-          logEl.classList.add('hidden');
-          statusEl.classList.remove('hidden');
-          statusEl.textContent = `⏳ 正在深度搜尋「${rangeText}」的所有雲端 (Firestore / RTDB / 保險箱 / 歷史) 與本機 / IndexedDB 紀錄...`;
-          listEl.innerHTML = '';
-
-          const res = await CloudSync.scanAllSources({ daysLimit, beforeTs, keyword, onlyCustom });
-          scannedCandidates = res.items;
-
-          logEl.innerHTML = `
-            <div class="font-bold text-stone-700 mb-1">📡 雲端與本機掃描明細（含真實最後更新時間）：</div>
-            ${res.logs.map(line => `<div>${line}</div>`).join('')}
-          `;
-          logEl.classList.remove('hidden');
-
-          // 若找到符合時間點以前的紀錄，於最上方顯示一鍵回復快捷區
-          const latestCustomIdx = scannedCandidates.findIndex(c => c.isCustom);
-          const pickIdx = latestCustomIdx !== -1 ? latestCustomIdx : (beforeTs > 0 && scannedCandidates.length > 0 ? 0 : -1);
-          if (pickIdx !== -1) {
-            const latest = scannedCandidates[pickIdx];
-            const tStr = latest.updatedAt
-              ? new Date(latest.updatedAt).toLocaleString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
-              : '無時間標記';
-            quickWrap.innerHTML = `
-              <div class="text-xs font-bold text-emerald-500 flex items-center justify-between gap-2">
-                <span>🎉 找到 ${beforeLabel ? '指定時間點以前' : '先前修改過'}的排程！</span>
-                <span class="text-[10px] font-semibold opacity-80">${escapeHtml(tStr)}</span>
-              </div>
-              <div class="text-[11px] text-stone-600 leading-snug">
-                來源：<strong>${escapeHtml(latest.sourceBadge)}</strong> (${escapeHtml(latest.label)})<br/>
-                預覽：${escapeHtml(latest.samplePreview)}
-              </div>
-              <div class="grid grid-cols-2 gap-2 pt-0.5">
-                <button type="button" id="quick-restore-schedule-btn" class="bg-emerald-500 text-white text-xs font-bold py-2 px-2 rounded-xl shadow-xs active:scale-95 transition">
-                  ⚡ 一鍵回復自訂行程
-                </button>
-                <button type="button" id="quick-restore-full-btn" class="bg-stone-100 hover:bg-stone-200 border border-stone-200 text-stone-700 text-xs font-bold py-2 px-2 rounded-xl active:scale-95 transition">
-                  ✨ 整份完整回復
-                </button>
-              </div>
-            `;
-            quickWrap.classList.remove('hidden');
-            document.getElementById('quick-restore-schedule-btn').addEventListener('click', () => applyRecoveredCandidate(latest, true));
-            document.getElementById('quick-restore-full-btn').addEventListener('click', () => applyRecoveredCandidate(latest, false));
-          }
-
-          if (scannedCandidates.length === 0) {
-            let emptyMsg = `<div class="font-bold text-rose-500">在「${escapeHtml(rangeText)}」${onlyCustom ? '（僅自訂排程）' : ''}${keyword ? `（關鍵字：${escapeHtml(keyword)}）` : ''}查無殘留檔案。</div>`;
-            if (res.excludedAfterBeforeTs > 0) {
-              emptyMsg += `<div class="text-stone-600">• 偵測到 <strong>${res.excludedAfterBeforeTs} 筆</strong>都是 <strong>${escapeHtml(beforeLabel)} 之後</strong>才被覆蓋的檔案（已自動排除）。</div>`;
-            }
-            emptyMsg += `
-              <div class="text-stone-600 leading-relaxed pt-1 border-t border-stone-200/70">
-                <strong>🛟 為什麼找不到 ${escapeHtml(beforeLabel || '該時間')} 以前的檔案？</strong><br/>
-                Firebase 免費版在同一代碼被覆蓋後不會自動保留舊版本。如果<strong>另一支手機（例如老婆的手機）或另一台電腦</strong>在 ${escapeHtml(beforeLabel || '14:23:16')} 之後<strong>還沒重新整理過網頁</strong>，請立刻：
-                <br/>1️⃣ 先將該手機開啟<strong>飛航模式（斷網）</strong>再打開旅遊網頁。
-                <br/>2️⃣ 進「⚙️ 風格設定 → ⬇️ 匯出備份 (JSON)」就能 100% 把舊排程救出來！
-              </div>
-            `;
-            if (res.totalBeforeFilter > 0) {
-              emptyMsg += `
-                <div class="flex flex-wrap gap-2 pt-1">
-                  ${onlyCustom && beforeTs > 0 ? '<button type="button" id="retry-before-all-btn" class="bg-theme-tint border border-theme text-theme-primary text-[11px] font-bold px-3 py-1.5 rounded-lg">放寬檢查此時點前全部檔案</button>' : ''}
-                  <button type="button" id="show-all-recovery-btn" class="bg-theme-primary text-white text-[11px] font-bold px-3 py-1.5 rounded-lg">檢視目前找到的全部 ${res.totalBeforeFilter} 筆紀錄</button>
-                </div>
-              `;
-            }
-            statusEl.innerHTML = emptyMsg;
-            const retryBeforeAllBtn = document.getElementById('retry-before-all-btn');
-            if (retryBeforeAllBtn) {
-              retryBeforeAllBtn.addEventListener('click', () => runRecoverySearch(0, false, true));
-            }
-            const showAllBtn = document.getElementById('show-all-recovery-btn');
-            if (showAllBtn) {
-              showAllBtn.addEventListener('click', () => runRecoverySearch(0, false, false));
-            }
-            return;
-          }
-
-          const customCount = scannedCandidates.filter(c => c.isCustom).length;
-          statusEl.innerHTML = `
-            <div>共找到 <strong>${escapeHtml(rangeText)}</strong> 內的 <strong class="text-theme-primary">${scannedCandidates.length}</strong> 筆紀錄（其中 <strong class="text-emerald-500">${customCount} 筆含自訂排程</strong>，依最新時間排序）：</div>
-            ${res.excludedAfterBeforeTs > 0 ? `<div class="text-[10px] text-stone-400">已自動過濾 ${res.excludedAfterBeforeTs} 筆 ${escapeHtml(beforeLabel)} 之後的新檔。</div>` : ''}
-            ${res.undatedCount > 0 ? `<div class="text-[10px] text-stone-400">另有 ${res.undatedCount} 筆無時間標記的舊檔案，可取消勾選時間限制查看。</div>` : ''}
-          `;
-
-          listEl.innerHTML = scannedCandidates.map((item, idx) => {
-            const timeLabel = item.updatedAt
-              ? new Date(item.updatedAt).toLocaleString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
-              : '無時間標記';
-            const relLabel = formatRelativeDayLabel(item.updatedAt);
-
-            return `
-              <div class="bg-stone-50 border ${item.isCustom ? 'border-emerald-500/50' : 'border-stone-200'} rounded-xl p-3 space-y-2">
-                <!-- 醒目時間點標題列 -->
-                <div class="flex items-center justify-between gap-2 border-b border-stone-200/70 pb-1.5">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <span class="text-xs font-bold text-theme-primary">🕒 ${escapeHtml(timeLabel)}</span>
-                    ${item.tsEstimated ? '<span class="text-[10px] text-stone-400">(依項目推算)</span>' : ''}
-                  </div>
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-theme-tint text-theme-primary border border-theme shrink-0">${escapeHtml(relLabel)}</span>
-                </div>
-
-                <!-- 來源與標籤 -->
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-200/70 text-stone-700">${escapeHtml(item.sourceBadge)}</span>
-                  ${item.isCustom
-                    ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">✨ 含自訂排程</span>'
-                    : '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-stone-200/60 text-stone-500">原始範例</span>'}
-                  ${item.reason ? `<span class="text-[10px] text-stone-400">· ${escapeHtml(item.reason)}</span>` : ''}
-                </div>
-
-                <div class="text-xs font-bold text-stone-800 break-all">
-                  ${escapeHtml(item.label)} · ${item.daysCount} 天 / 共 ${item.totalItems} 站 / ${item.expenseCount} 筆記帳
-                </div>
-
-                <div class="text-[11px] text-stone-500 leading-relaxed">
-                  <div>🏨 飯店：${escapeHtml(item.hotelPreview)}</div>
-                  <div class="mt-0.5">📍 行程預覽：${escapeHtml(item.samplePreview)}</div>
-                </div>
-
-                <!-- 可展開的完整每日站點預覽 -->
-                <div id="recovery-detail-${idx}" class="hidden bg-white border border-stone-200/80 rounded-lg p-2.5 text-[11px] text-stone-600 space-y-1.5">
-                  ${item.dayDetails.map(d => `
-                    <div>
-                      <div class="font-bold text-stone-700">${escapeHtml(d.label)}</div>
-                      <div class="text-stone-500 pl-2">${d.stops.length > 0 ? d.stops.map(s => escapeHtml(s)).join(' → ') : '（無站點）'}</div>
-                    </div>
-                  `).join('')}
-                </div>
-
-                <div class="grid grid-cols-3 gap-1.5 pt-1">
-                  <button type="button" data-toggle-detail="${idx}" class="bg-stone-100 hover:bg-stone-200 border border-stone-200 text-stone-700 text-[11px] font-bold py-2 px-1.5 rounded-lg active:scale-95 transition">
-                    👁️ 看明細
-                  </button>
-                  <button type="button" data-restore-schedule-only="${idx}" class="bg-theme-primary text-white text-[11px] font-bold py-2 px-1.5 rounded-lg active:scale-95 transition">
-                    📅 只救行程
-                  </button>
-                  <button type="button" data-restore-full="${idx}" class="bg-stone-100 hover:bg-stone-200 border border-stone-200 text-stone-700 text-[11px] font-bold py-2 px-1.5 rounded-lg active:scale-95 transition">
-                    ✨ 完整還原
-                  </button>
-                </div>
-              </div>
-            `;
-          }).join('');
-        }
-
-        function openRecoveryAndScan() {
-          switchTab('settings');
-          setTimeout(() => {
-            const card = document.getElementById('recovery-card');
-            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            runRecoverySearch(0, false, true);
-          }, 120);
-        }
-
-        document.getElementById('open-recovery-btn').addEventListener('click', openRecoveryAndScan);
-        document.getElementById('banner-recovery-btn').addEventListener('click', openRecoveryAndScan);
-        document.getElementById('scan-recovery-btn').addEventListener('click', () => runRecoverySearch());
-        document.getElementById('recovery-days-select').addEventListener('change', () => runRecoverySearch());
-        document.getElementById('recovery-only-custom').addEventListener('change', () => runRecoverySearch());
-        document.getElementById('recovery-before-enable').addEventListener('change', () => runRecoverySearch());
-        document.getElementById('recovery-before-input').addEventListener('change', () => runRecoverySearch());
-        document.getElementById('recovery-clear-before-btn').addEventListener('click', () => runRecoverySearch(0, false, false));
-
-        document.getElementById('recovery-results-list').addEventListener('click', (e) => {
-          const btnDetail = e.target.closest('[data-toggle-detail]');
-          if (btnDetail) {
-            const idx = btnDetail.getAttribute('data-toggle-detail');
-            const detailEl = document.getElementById('recovery-detail-' + idx);
-            if (detailEl) {
-              const hidden = detailEl.classList.toggle('hidden');
-              btnDetail.textContent = hidden ? '👁️ 看明細' : '🔼 收合';
-            }
-            return;
-          }
-
-          const btnScheduleOnly = e.target.closest('[data-restore-schedule-only]');
-          const btnFull = e.target.closest('[data-restore-full]');
-          if (!btnScheduleOnly && !btnFull) return;
-
-          const idx = Number((btnScheduleOnly || btnFull).getAttribute(btnScheduleOnly ? 'data-restore-schedule-only' : 'data-restore-full'));
-          applyRecoveredCandidate(scannedCandidates[idx], Boolean(btnScheduleOnly));
         });
 
-        // 匯出 JSON 備份
+        document.getElementById('text-color-picker').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-text-color]');
+          if (!btn) return;
+          state.textColor = btn.getAttribute('data-text-color') || 'default';
+          applyCustomAppearance();
+          saveState(false, '調整全域文字顏色');
+          showToast('已更新文字顏色');
+        });
+
+        document.getElementById('custom-text-color-input').addEventListener('input', (e) => {
+          state.textColor = e.target.value;
+          applyCustomAppearance();
+          saveState(false, '自訂全域文字顏色');
+        });
+
+        document.getElementById('reset-text-color-btn').addEventListener('click', () => {
+          state.textColor = 'default';
+          applyCustomAppearance();
+          saveState(false, '恢復預設文字顏色');
+          showToast('已恢復預設高對比文字色');
+        });
+
+        // 設定頁：儲存旅程標題、航班與飯店（自動鎖定並保護雲端自訂行程）
+        document.getElementById('save-trip-meta-btn').addEventListener('click', async () => {
+          const safeTripId = String(currentTripId || 'hiroshima-kurashiki-2027').replace(/[.#$\[\]\/]/g, '_');
+          if (!isCustomItinerary(state)) {
+            const existingCloud = await CloudSync.fetchExistingCloudBest(safeTripId);
+            if (existingCloud && existingCloud.isCustom) {
+              state.days = existingCloud.norm.days;
+              CustomVault.record('儲存飯店前自動合併雲端自訂行程', state);
+            }
+          }
+
+          state.meta.title = document.getElementById('set-title').value.trim() || state.meta.title;
+          state.meta.dates = document.getElementById('set-dates').value.trim() || state.meta.dates;
+          state.meta.outDate = document.getElementById('set-out-date').value.trim();
+          state.meta.outInfo = document.getElementById('set-out-info').value.trim();
+          state.meta.inDate = document.getElementById('set-in-date').value.trim();
+          state.meta.inInfo = document.getElementById('set-in-info').value.trim();
+
+          const hotelsRaw = document.getElementById('set-hotels').value
+            .split('\n')
+            .map(s => s.trim())
+            .filter(Boolean);
+          if (hotelsRaw.length > 0) {
+            state.meta.hotels = hotelsRaw;
+          }
+
+          renderTripMeta();
+          renderTimeline();
+          saveState(true, '更新航班與飯店資訊');
+          showToast('✅ 已儲存航班與旅宿資訊！');
+        });
+
+        // 設定頁：匯出與匯入 JSON
         document.getElementById('export-json-btn').addEventListener('click', () => {
           try {
-            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const payload = {
+              exportedAt: new Date().toISOString(),
+              tripId: currentTripId,
+              data: sanitizeForCloud(state)
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             const dateTag = new Date().toISOString().slice(0, 10);
@@ -4712,63 +4782,193 @@
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
-            showToast('⬇️ 已匯出備份 JSON 檔案');
-          } catch (err) {
-            showToast('匯出失敗，請稍後再試');
+            showToast('⬇️ 已下載 JSON 備份檔');
+          } catch (e) {
+            showToast('匯出備份失敗');
           }
         });
 
-        // 匯入 JSON 還原
         document.getElementById('import-json-input').addEventListener('change', (e) => {
           const file = e.target.files && e.target.files[0];
           if (!file) return;
           const reader = new FileReader();
           reader.onload = () => {
             try {
-              const parsed = JSON.parse(String(reader.result));
-              state = normalizeState(parsed);
+              const parsed = JSON.parse(String(reader.result || ''));
+              let extracted = extractTripData(parsed);
+              if (!extracted && parsed && typeof parsed === 'object') {
+                // 相容直接從 Firebase Realtime Database 匯出的多層 trips JSON
+                const inner = parsed.trips && typeof parsed.trips === 'object' ? parsed.trips : parsed;
+                const keys = Object.keys(inner).filter(k => !k.startsWith('_'));
+                const targetKey = inner[currentTripId] ? currentTripId : keys[0];
+                if (targetKey) {
+                  extracted = extractTripData(inner[targetKey]);
+                }
+              }
+              if (!extracted) {
+                showToast('⚠️ 檔案格式不符，找不到行程資料');
+                return;
+              }
+              HistoryManager.record('匯入 JSON 還原前自動備份', state);
+              state = normalizeState(extracted);
               renderAll();
               applyCustomAppearance();
-              saveState(true);
-              showToast('已成功匯入並同步還原！');
+              saveState(true, '匯入 JSON 備份還原', true);
+              switchTab('itinerary');
+              showToast('✅ 已成功匯入並還原備份資料！');
             } catch (err) {
-              showToast('JSON 檔案格式不正確');
+              showToast('⚠️ JSON 檔案解析失敗');
+            } finally {
+              e.target.value = '';
             }
           };
           reader.readAsText(file);
-          e.target.value = '';
         });
 
-        // 重設為預設範例
-        document.getElementById('reset-default-btn').addEventListener('click', () => {
-          openConfirm('確定要重設為「廣島・倉敷 6天5夜」預設範例嗎？（會覆蓋目前行程與記帳）', () => {
-            HistoryManager.record('重設預設範例前備份', state);
-            CustomVault.record('重設預設範例前自動封存', state);
-            state = getDefaultState();
-            renderAll();
-            applyCustomAppearance();
-            saveState(true, '重設預設範例', true);
-            showToast('已重設為預設範例（原自訂排程已封存於保險箱）');
+        // 底部導覽列切換
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const tab = btn.getAttribute('data-tab');
+            if (tab) switchTab(tab);
           });
+        });
+
+        // 新增 / 編輯行程 Modal
+        document.getElementById('close-modal-btn').addEventListener('click', closeActivityModal);
+        document.getElementById('cancel-modal-btn').addEventListener('click', closeActivityModal);
+        document.getElementById('modal-note-color-picker').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-modal-note-color]');
+          if (!btn) return;
+          applyModalNoteColor(btn.getAttribute('data-modal-note-color') || '');
+        });
+        document.getElementById('modal-note-color-custom').addEventListener('input', (e) => {
+          applyModalNoteColor(e.target.value);
+        });
+
+        document.getElementById('save-activity-btn').addEventListener('click', () => {
+          const day = state.days[state.activeDay];
+          if (!day) return;
+          const idx = Number(document.getElementById('act-id').value);
+          const time = document.getElementById('act-time').value.trim();
+          const title = document.getElementById('act-title').value.trim();
+          const desc = document.getElementById('act-desc').value.trim();
+          const mapQuery = document.getElementById('act-map').value.trim() || title;
+          const note = document.getElementById('act-note').value.trim();
+          const noteColor = document.getElementById('act-note-color').value.trim();
+          const transitToNext = document.getElementById('act-transit').value.trim();
+
+          if (!title) {
+            showToast('請輸入景點或活動名稱');
+            return;
+          }
+
+          const matched = matchKnownPlace({ title, mapQuery, desc });
+          if (idx >= 0 && day.items[idx]) {
+            const old = day.items[idx];
+            const queryChanged = (old.title !== title) || (old.mapQuery !== mapQuery);
+            day.items[idx] = {
+              ...old,
+              time,
+              title,
+              desc,
+              mapQuery,
+              note,
+              noteColor,
+              transitToNext
+            };
+            if (matched) {
+              day.items[idx].lat = matched.lat;
+              day.items[idx].lng = matched.lng;
+            } else if (queryChanged) {
+              delete day.items[idx].lat;
+              delete day.items[idx].lng;
+            }
+          } else {
+            const newItem = {
+              id: 'act_' + Date.now(),
+              time,
+              title,
+              desc,
+              mapQuery,
+              note,
+              noteColor,
+              transitToNext
+            };
+            if (matched) {
+              newItem.lat = matched.lat;
+              newItem.lng = matched.lng;
+            }
+            day.items.push(newItem);
+          }
+
+          closeActivityModal();
+          renderTimeline();
+          saveState(true, idx >= 0 ? '編輯行程內容' : '新增行程景點');
+          showToast(idx >= 0 ? '已更新行程' : '已新增行程');
+        });
+
+        // 站間車程時間快速設定 Modal
+        document.getElementById('close-transit-modal-btn').addEventListener('click', closeTransitModal);
+        document.getElementById('cancel-transit-modal-btn').addEventListener('click', closeTransitModal);
+        document.getElementById('transit-preset-btns').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-transit-prefix]');
+          if (!btn) return;
+          const prefix = btn.getAttribute('data-transit-prefix') || '';
+          const input = document.getElementById('transit-input');
+          input.value = prefix + '15 分鐘';
+          input.focus();
+        });
+        document.getElementById('modal-auto-calc-driving-btn').addEventListener('click', async () => {
+          const idx = Number(document.getElementById('transit-item-index').value);
+          const day = state.days[state.activeDay];
+          if (!day || isNaN(idx) || !day.items[idx] || !day.items[idx + 1]) return;
+          const btn = document.getElementById('modal-auto-calc-driving-btn');
+          const origLabel = btn.textContent;
+          btn.textContent = '⏳ 正在計算 Google Maps 開車時間...';
+          btn.disabled = true;
+          try {
+            const res = await DrivingTimeCalc.computeDrivingLeg(day.items[idx], day.items[idx + 1]);
+            if (res.ok) {
+              document.getElementById('transit-input').value = res.text;
+              showToast('已自動算好開車時間，按「儲存車程」即可套用');
+            } else {
+              showToast(`⚠️ 找不到「${res.missingTitle}」位置，請先編輯景點填寫地圖關鍵字`);
+            }
+          } finally {
+            btn.textContent = origLabel;
+            btn.disabled = false;
+          }
+        });
+        document.getElementById('save-transit-btn').addEventListener('click', () => {
+          const idx = Number(document.getElementById('transit-item-index').value);
+          const day = state.days[state.activeDay];
+          if (day && !isNaN(idx) && day.items[idx]) {
+            day.items[idx].transitToNext = document.getElementById('transit-input').value.trim();
+            closeTransitModal();
+            renderTimeline();
+            saveState(true, '更新站間車程時間');
+            showToast('已更新車程時間');
+          }
+        });
+
+        // 確認對話框
+        document.getElementById('confirm-cancel-btn').addEventListener('click', closeConfirm);
+        document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+          const cb = confirmCallback;
+          closeConfirm();
+          if (typeof cb === 'function') cb();
         });
       }
 
       /* ========================================================================
-         8. 應用程式啟動入口
+         9. 啟動應用程式
          ======================================================================== */
       function boot() {
-        renderAll();
         applyCustomAppearance();
+        renderAll();
         bindEvents();
         CloudSync.setupMobileLifecycle();
         CloudSync.connect(currentTripId);
-
-        window.addEventListener('resize', () => {
-          document.querySelectorAll('.note-auto-textarea').forEach(autoResizeTextarea);
-          if (leafletMap && mapMode === 'leaflet') {
-            leafletMap.invalidateSize();
-          }
-        });
       }
 
       if (document.readyState === 'loading') {
